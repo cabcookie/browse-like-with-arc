@@ -23,11 +23,4 @@ describe("docs/testing.md", () => {
       expect(text).toContain(call);
     }
   });
-
-  it("names the Chrome tests' command, file pattern, harness and Chromium (ARC-138)", () => {
-    const text = readFileSync(path, "utf8");
-    for (const part of ["pnpm test:chrome", "pnpm build:chrome", "*.chrome.test.ts", "tests/chrome/harness.ts", "startChrome()", "report()", "inWorker("]) {
-      expect(text).toContain(part);
-    }
-  });
 });

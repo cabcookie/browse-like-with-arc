@@ -1,15 +1,17 @@
-// The Chrome harness (ARC-138): Playwright's Chromium with the extension as
-// `pnpm build:chrome` writes it to .output/chrome-mv3, in Chrome's new
-// headless mode, which loads extensions (docs/spikes/chrome.md, §6 "Tests").
-
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+// The Chrome test harness (ARC-139, docs/testing.md): Chromium through
+// Playwright, with one extension loaded, in Chrome's new headless mode.
+// Playwright's default headless browser (chromium_headless_shell) does not
+// load extensions; `channel: "chromium"` with `headless: true` does (ARC-125
+// spike, docs/spikes/chrome.md §6).
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { chromium, type BrowserContext, type Page } from "playwright";
+import { chromium, type BrowserContext, type Worker } from "playwright";
 
-export const CHROME_BUILD = resolve(".output", "chrome-mv3");
+/** The Chrome build, as `wxt build -b chrome` writes it (ARC-138). */
+export const CHROME_BUILD = resolve(import.meta.dirname, "..", "..", ".output", "chrome-mv3");
 
-/** What Chrome's extensions page knows about the extension. */
+/** What Chrome's extensions page knows about the extension (ARC-138). */
 export interface ExtensionReport {
   state: string;
   /** Warnings Chrome gave when it read the manifest, such as an unknown permission. */
@@ -19,19 +21,8 @@ export interface ExtensionReport {
   runtimeErrors: string[];
 }
 
-export interface Chrome {
-  extensionId: string;
-  context: BrowserContext;
-  /** Runs a function in the extension's service worker, with its chrome.* APIs, and returns its value. */
-  inWorker<T>(fn: () => T | Promise<T>): Promise<T>;
-  /** Reads the extension's state, warnings and errors from chrome://extensions. */
-  report(): Promise<ExtensionReport>;
-  close(): Promise<void>;
-}
-
 /** The part of chrome.developerPrivate, the API behind chrome://extensions, the harness uses. */
 interface DeveloperPrivate {
-  getExtensionsInfo(): Promise<{ id: string }[]>;
   getExtensionInfo(id: string): Promise<{
     state: string;
     installWarnings: { message: string }[];
@@ -46,73 +37,100 @@ declare const chrome: { developerPrivate: DeveloperPrivate };
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-/**
- * Starts Chromium with the Chrome build. Chrome keeps an extension's errors
- * only in developer mode, so the harness switches it on and reloads the
- * extension: from then on, every error of the new start is kept.
- */
-export const startChrome = async (): Promise<Chrome> => {
-  if (!existsSync(join(CHROME_BUILD, "manifest.json"))) {
-    throw new Error(`No Chrome build in ${CHROME_BUILD}: run pnpm build:chrome first`);
-  }
+export type Chrome = {
+  /** Playwright's browser context: pages, service workers, events. */
+  context: BrowserContext;
+  /** The extension's id, the host of its `chrome-extension://` pages. */
+  extensionId: string;
+  /** Runs a JavaScript expression in the extension's service worker, waking it first if it stopped, and returns its value. */
+  evaluateInWorker<T = unknown>(expression: string): Promise<T>;
+  /**
+   * Restarts the extension in developer mode, where Chrome keeps its errors,
+   * and returns what chrome://extensions knows about the new start.
+   */
+  report(): Promise<ExtensionReport>;
+  /** Stops Chrome and deletes the profile. */
+  close(): Promise<void>;
+};
+
+export type StartOptions = {
+  /** The unpacked extension to load; the Chrome build unless given. */
+  extensionDir?: string;
+  /** A headed Chrome on the X display, for real key presses and the side panel's user action; run it under Xvfb. */
+  headed?: boolean;
+};
+
+const WORKER_TIMEOUT_MS = 15_000;
+
+/** Starts Chrome with a fresh profile and the extension, and resolves once its service worker runs. */
+export const startChrome = async ({ extensionDir = CHROME_BUILD, headed = false }: StartOptions = {}): Promise<Chrome> => {
   const profile = mkdtempSync(join(tmpdir(), "arc-chrome-"));
   const context = await chromium.launchPersistentContext(profile, {
     channel: "chromium",
-    headless: true,
+    headless: !headed,
     args: [
-      `--disable-extensions-except=${CHROME_BUILD}`,
-      `--load-extension=${CHROME_BUILD}`,
+      `--disable-extensions-except=${extensionDir}`,
+      `--load-extension=${extensionDir}`,
       "--no-first-run",
       "--disable-background-networking",
       "--disable-component-update",
       "--disable-sync",
     ],
   });
-  const extensions: Page = await context.newPage();
-  await extensions.goto("chrome://extensions/");
-  // chrome.developerPrivate exists only on Chrome's own pages such as this one.
-  const extensionId = await extensions.evaluate(async () => {
-    const [info] = await chrome.developerPrivate.getExtensionsInfo();
-    if (!info) return undefined;
-    await chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true });
-    await chrome.developerPrivate.reload(info.id, { failQuietly: true });
-    return info.id;
-  });
-  if (!extensionId) {
-    await context.close();
+  try {
+    const first =
+      context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker", { timeout: WORKER_TIMEOUT_MS }));
+    const extensionId = new URL(first.url()).host;
+    const origin = `chrome-extension://${extensionId}/`;
+
+    /** The worker that runs now; Chrome stops an idle one, and opening an extension page wakes it. */
+    const worker = async (): Promise<Worker> => {
+      const running = context.serviceWorkers().find((w) => w.url().startsWith(origin));
+      if (running) return running;
+      const waiting = context.waitForEvent("serviceworker", { timeout: WORKER_TIMEOUT_MS });
+      const page = await context.newPage();
+      await page.goto(`${origin}manifest.json`).catch(() => {});
+      const woken = await waiting;
+      await page.close();
+      return woken;
+    };
+
+    return {
+      context,
+      extensionId,
+      async evaluateInWorker<T>(expression: string) {
+        return (await worker()).evaluate(expression) as Promise<T>;
+      },
+      async report() {
+        const extensions = await context.newPage();
+        await extensions.goto("chrome://extensions/");
+        // chrome.developerPrivate exists only on Chrome's own pages such as this one.
+        await extensions.evaluate(async (id) => {
+          await chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true });
+          await chrome.developerPrivate.reload(id, { failQuietly: true });
+        }, extensionId);
+        // Gives the new start time to run and to report what it threw.
+        await sleep(3000);
+        const report = await extensions.evaluate(async (id) => {
+          const info = await chrome.developerPrivate.getExtensionInfo(id);
+          return {
+            state: info.state,
+            installWarnings: info.installWarnings.map((warning) => warning.message),
+            manifestErrors: info.manifestErrors.map((error) => error.message),
+            runtimeErrors: info.runtimeErrors.map((error) => error.message),
+          };
+        }, extensionId);
+        await extensions.close();
+        return report;
+      },
+      async close() {
+        await context.close().catch(() => {});
+        rmSync(profile, { recursive: true, force: true });
+      },
+    };
+  } catch (error) {
+    await context.close().catch(() => {});
     rmSync(profile, { recursive: true, force: true });
-    // Chrome refuses a manifest it cannot read, such as one with more than four suggested keys.
-    throw new Error(`Chrome did not load the extension in ${CHROME_BUILD}`);
+    throw error;
   }
-  const worker = async () => {
-    const url = `chrome-extension://${extensionId}/background.js`;
-    return (
-      context.serviceWorkers().find((w) => w.url() === url) ??
-      (await context.waitForEvent("serviceworker", { predicate: (w) => w.url() === url }))
-    );
-  };
-  return {
-    extensionId,
-    context,
-    async inWorker(fn) {
-      return (await worker()).evaluate(fn);
-    },
-    async report() {
-      // Gives the new start time to run and to report what it threw.
-      await sleep(3000);
-      return extensions.evaluate(async (id) => {
-        const info = await chrome.developerPrivate.getExtensionInfo(id);
-        return {
-          state: info.state,
-          installWarnings: info.installWarnings.map((warning) => warning.message),
-          manifestErrors: info.manifestErrors.map((error) => error.message),
-          runtimeErrors: info.runtimeErrors.map((error) => error.message),
-        };
-      }, extensionId);
-    },
-    async close() {
-      await context.close().catch(() => {});
-      rmSync(profile, { recursive: true, force: true });
-    },
-  };
 };

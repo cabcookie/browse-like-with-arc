@@ -5,8 +5,8 @@
 # The gate includes the Firefox tests (ARC-3), run against a pinned Firefox
 # release; the firefox-esr job runs them against Firefox ESR 140 as well, the
 # oldest Firefox GENESIS.md supports. Raise a version here to test a newer one.
-# The gate also runs the Chrome tests (ARC-138) in the Chromium of the pinned
-# playwright dev dependency; raise that version to test a newer Chrome.
+# The chrome job (ARC-139) runs the Chrome tests in Playwright's Chromium,
+# under Xvfb, so the headed tests for real keys run in the same job.
 name: CI
 
 on:
@@ -47,8 +47,6 @@ jobs:
             "https://download.mozilla.org/?product=firefox-${FIREFOX_RELEASE}-ssl&os=linux64&lang=en-US" \
             | sudo tar -xJ -C /opt
           "$FIREFOX" --version
-      - name: Install Chromium for the Chrome tests
-        run: pnpm exec playwright install --with-deps chromium
       - name: Gate
         run: pnpm gates
 
@@ -73,6 +71,28 @@ jobs:
           "$FIREFOX" --version
       - name: Firefox tests
         run: pnpm test:firefox
+
+  chrome:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+      - name: Install pnpm
+        run: npm install --global pnpm@10.28.0
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # Playwright's Chromium, cached per lockfile, so a pinned Playwright
+      # downloads its browser once.
+      - uses: actions/cache@v4.2.3
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Chrome tests
+        run: xvfb-run -a pnpm test:chrome
 
   changes:
     if: github.event_name == 'pull_request'

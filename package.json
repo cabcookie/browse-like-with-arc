@@ -21,7 +21,7 @@
     "repo:file-size": "node scripts/file-size.mjs",
     "repo:test-changes": "node scripts/test-changes.mjs",
     "repo:changes": "node scripts/changes.mjs",
-    "gates": "pnpm typecheck && pnpm lint && pnpm repo:file-size && pnpm repo:test-changes && pnpm test && node scripts/decisions.mjs --check && pnpm build && pnpm test:firefox && pnpm test:chrome"
+    "gates": "pnpm typecheck && pnpm lint && pnpm repo:file-size && pnpm repo:test-changes && pnpm test && node scripts/decisions.mjs --check && pnpm build && pnpm test:firefox"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

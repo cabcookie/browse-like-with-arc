@@ -1,10 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startChrome, type Chrome, type ExtensionReport } from "./harness";
 
-interface ChromeBookmarks {
-  getChildren(id: string): Promise<{ id: string; title: string; url?: string }[]>;
-}
-
 // ARC-138: Chrome loads the Chrome build, and the core starts in its service
 // worker. That it works in Chrome is for later tickets.
 describe("the Chrome build in Chrome", () => {
@@ -29,11 +25,10 @@ describe("the Chrome build in Chrome", () => {
   });
 
   it("creates the root folder \"Spaces\" in Other bookmarks, with the first Space's folder in it", async () => {
-    const spaces = await chrome.inWorker(async () => {
-      const bookmarks = (globalThis as unknown as { chrome: { bookmarks: ChromeBookmarks } }).chrome.bookmarks;
-      const root = (await bookmarks.getChildren("2")).find((node) => node.title === "Spaces");
-      return root && (await bookmarks.getChildren(root.id)).filter((node) => node.url === undefined).length;
-    });
+    const spaces = await chrome.evaluateInWorker(`(async () => {
+      const root = (await chrome.bookmarks.getChildren("2")).find((node) => node.title === "Spaces");
+      return root && (await chrome.bookmarks.getChildren(root.id)).filter((node) => node.url === undefined).length;
+    })()`);
     expect(spaces).toBe(1);
   });
 
