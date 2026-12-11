@@ -14,7 +14,11 @@ export class FakeBarChannel implements CommandBarChannel {
   /** What the core answers to a query; nothing unless set. */
   answer: (query: string) => SearchResult[] | Promise<SearchResult[]> = () => [];
 
+  /** Set to hold back the answer to barState until the test resolves it. */
+  stateArrives?: Promise<void>;
+
   async barState(): Promise<CommandBarState> {
+    await this.stateArrives;
     return { ...this.state };
   }
 
