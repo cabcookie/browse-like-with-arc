@@ -3,16 +3,17 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startFirefox, type Firefox, type Page } from "./harness";
 
-// The Space keys while a field in a web page has the keyboard (ARC-123). On
-// macOS the field takes Control+1…9 before Firefox fires the extension's
+// The extension's keys while a field in a web page has the keyboard (ARC-123).
+// On macOS the field takes Control+1…9 before Firefox fires the extension's
 // command (the owner's report), and Option with a letter or digit even types a
-// character there. The tests run on Linux, where the field takes neither, so
-// each page plays macOS: its field takes every key with Control or Alt and a
-// letter or digit that reaches it, and types a character for the ones with
-// Alt. The script in every web page takes the Space keys first, so the Space
-// switches and the field gets nothing. Copy URL's key stays Firefox's command
-// until the owner's answer in ARC-127. The command bar stays off: the keys
-// work without it.
+// character there, "Ç" for Option+Shift+C. The tests run on Linux, where the
+// field takes neither, so each page plays macOS: its field takes every key
+// with Control or Alt and a letter or digit that reaches it, and types a
+// character for the ones with Alt. The script in every web page takes Copy
+// URL's key and the Space keys first, so the command runs and the field gets
+// nothing; Copy URL writes the clipboard from the background script, which
+// the permission clipboardWrite allows in Firefox ESR 140 too (ARC-127). The
+// command bar stays off: the keys work without it.
 let firefox: Firefox;
 let server: Server;
 let origin: string;
@@ -43,13 +44,11 @@ const TAKES_KEYS_LIKE_MACOS = `<script>
 
 beforeAll(async () => {
   server = createServer((request, response) => {
-    // A page under /plain/ has a field as Linux has it, which takes none of these keys.
-    const match = /^\/(plain\/)?([a-z]+)\//.exec(request.url!);
+    const kind = /^\/([a-z]+)\//.exec(request.url!)?.[1];
     // Anything else, such as the favicon Firefox asks for, is not here.
-    if (!match || !(match[2]! in FIELDS)) return void response.writeHead(404).end();
-    const [, plain, kind] = match;
+    if (!kind || !(kind in FIELDS)) return void response.writeHead(404).end();
     response.setHeader("Content-Type", "text/html; charset=utf-8");
-    response.end(`<!doctype html><title>${request.url}</title><body>${FIELDS[kind!]}${plain ? "" : TAKES_KEYS_LIKE_MACOS}</body>`);
+    response.end(`<!doctype html><title>${request.url}</title><body>${FIELDS[kind]}${TAKES_KEYS_LIKE_MACOS}</body>`);
   });
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -72,8 +71,8 @@ afterAll(async () => {
 let pages = 0;
 
 /** Opens a page with the field in the first Space and gives the field the keyboard, as a click into it does. */
-async function pageWithField(kind: string, { plain = false } = {}): Promise<{ page: Page; url: string }> {
-  const url = `${origin}/${plain ? "plain/" : ""}${kind}/${++pages}`;
+async function pageWithField(kind: string): Promise<{ page: Page; url: string }> {
+  const url = `${origin}/${kind}/${++pages}`;
   const page = await firefox.openTabIn(url, first.containerId);
   await firefox.focusPage();
   await page.evaluate(`document.getElementById("field").focus()`);
@@ -137,8 +136,8 @@ describe.each(Object.keys(FIELDS))("while %s has the keyboard", (kind) => {
     await sidebar.evaluate(`browser.commands.update({ name: "switch-space-3", shortcut: "Ctrl+3" }).then(() => true)`);
   });
 
-  it("Copy URL's key stays Firefox's command: in a field that takes no key, it copies once", async () => {
-    const { page, url } = await pageWithField(kind, { plain: true });
+  it("Copy URL's key copies the page's URL once, and the field types nothing", async () => {
+    const { page, url } = await pageWithField(kind);
     await sidebar.evaluate("(window.reports = [], navigator.clipboard.writeText('copied before'))", { userActivation: true });
 
     await firefox.pressKey("Alt+Shift+C");

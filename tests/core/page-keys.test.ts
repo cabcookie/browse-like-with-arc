@@ -3,12 +3,13 @@ import { startCore } from "../../src/core/core";
 import { PAGE_KEYS, pageKeyCommand, type StoredPageKeys } from "../../src/core/page-keys";
 import { FakeAdapter } from "./fake-browser";
 
-// The Space keys while a web page has the keyboard (ARC-123): a field in the
-// page gets a key before Firefox, so Firefox never fires the command; on
-// macOS, Option with a letter or digit even types a character there. The
-// script in every web page takes the Space keys first, as the user set them,
-// and the core switches the Space. Copy URL's key stays Firefox's command
-// until the owner decides how the extension may write the clipboard (ARC-127).
+// The extension's keys while a web page has the keyboard (ARC-123): a field in
+// the page gets a key before Firefox, so Firefox never fires the command; on
+// macOS, Option with a letter or digit even types a character there ("Ç" for
+// Option+Shift+C). The script in every web page takes Copy URL's key and the
+// Space keys first, as the user set them, and the core runs the command: it
+// writes the clipboard from the background script, which the permission
+// clipboardWrite allows without the key press (ARC-127).
 
 const settled = () => new Promise((done) => setTimeout(done, 0));
 
@@ -28,10 +29,14 @@ const press = (
 const KEYS: StoredPageKeys = {
   version: 1,
   commandBar: false,
-  commands: { "switch-space-1": "MacCtrl+1", "switch-space-2": "MacCtrl+2", "switch-space-3": "Alt+Shift+3" },
+  commands: { "copy-url": "Alt+Shift+C", "switch-space-1": "MacCtrl+1", "switch-space-2": "MacCtrl+2", "switch-space-3": "Alt+Shift+3" },
 };
 
 describe("which command a key in a web page is", () => {
+  it("is Copy URL for Option+Shift+C on a Mac, though the key types Ç", () => {
+    expect(pageKeyCommand(press("Ç", "KeyC", { alt: true, shift: true }), KEYS, true)).toBe("copy-url");
+  });
+
   it("is a Space key for its key, by place", () => {
     expect(pageKeyCommand(press("2", "Digit2", { ctrl: true }), KEYS, true)).toBe("switch-space-2");
   });
@@ -77,13 +82,16 @@ async function started({ experimental = false } = {}) {
 const stored = (adapter: FakeAdapter) => adapter.browser.storage.get(PAGE_KEYS) as StoredPageKeys | undefined;
 
 describe("the keys the script in pages takes", () => {
-  it("are the Space keys, as the user set them, without Copy URL's and the command bar's", async () => {
+  it("are Copy URL's and the Space keys, as the user set them, without the command bar's", async () => {
     const { adapter } = await started();
 
     expect(stored(adapter)).toEqual({
       version: 1,
       commandBar: false,
-      commands: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`switch-space-${i + 1}`, `Ctrl+${i + 1}`])),
+      commands: {
+        ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`switch-space-${i + 1}`, `Ctrl+${i + 1}`])),
+        "copy-url": "Alt+Shift+C",
+      },
     });
   });
 
@@ -109,7 +117,16 @@ describe("the keys the script in pages takes", () => {
   });
 });
 
-describe("a Space key that the script took in a web page", () => {
+describe("a command's key that the script took in a web page", () => {
+  it("copies the URL of the focused window's active tab from the background script", async () => {
+    const { browser } = await started();
+    browser.focusedTab = { url: "https://example.com/notes", private: false };
+
+    await browser.pressCommandInPage("copy-url", 7);
+
+    expect(browser.clipboard).toBe("https://example.com/notes");
+  });
+
   it("switches to the Space at the key's position", async () => {
     const { browser, core } = await started();
     const home = await core.spaces.create({ name: "Home", color: "green" });
@@ -119,15 +136,11 @@ describe("a Space key that the script took in a web page", () => {
     expect(core.spaces.active()?.id).toBe(home.id);
   });
 
-  it("runs no other command: Copy URL's key and the command bar's keys take their own paths", async () => {
+  it("leaves the command bar's own key to the command bar's path", async () => {
     const { browser } = await started({ experimental: true });
-    browser.focusedTab = { url: "https://example.com/notes", private: false };
-    browser.clipboard = "copied before";
 
-    await browser.pressCommandInPage("copy-url", 7);
     await browser.pressCommandInPage("open-command-bar", 7);
 
-    expect(browser.clipboard).toBe("copied before");
     expect(browser.commandBar.popupsOpened).toBe(0);
     expect(browser.commandBar.overlays).toEqual([]);
   });
