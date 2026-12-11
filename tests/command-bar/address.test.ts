@@ -98,6 +98,24 @@ describe("the command bar opened on a page", () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  it("keeps what the user typed before the address arrived, drops the address and searches the typed text", async () => {
+    const channel = new FakeBarChannel();
+    channel.state = { on: true, space: "Work", engine: "DuckDuckGo", address: ADDRESS };
+    channel.answer = () => [news];
+    let arrive = () => {};
+    channel.stateArrives = new Promise((done) => (arrive = done));
+    const mounted = mountAlone(CommandBar, { channel, mac: false, onclose: vi.fn() });
+    const field = mounted.$<HTMLInputElement>("input")!;
+
+    type(field, "ZEB");
+    arrive();
+    await settle();
+
+    expect(field.value).toBe("ZEB");
+    expect(channel.searches).toEqual([{ query: "ZEB", limit: 8 }]);
+    expect(mounted.$$('[role="option"]')).toHaveLength(2);
+  });
+
   it("opens empty where the page has no address to show", async () => {
     const { field } = await barOn(undefined);
 
