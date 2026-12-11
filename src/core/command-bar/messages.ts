@@ -12,6 +12,11 @@ export interface CommandBarState {
   space: string | undefined;
   /** The name of the browser's default search engine, which the last line names. */
   engine: string | undefined;
+  /**
+   * The address of the page the user is looking at, which the field shows,
+   * selected, when the bar opens (ARC-124); undefined where the bar opens empty.
+   */
+  address?: string;
 }
 
 /**
