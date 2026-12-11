@@ -5,5 +5,5 @@
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true
   },
-  "include": [".wxt/wxt.d.ts", "src", "tests", "wxt.config.ts", "vitest.config.ts", "vitest.firefox.config.ts", "eslint.config.js"]
+  "include": [".wxt/wxt.d.ts", "src", "tests", "wxt.config.ts", "vitest.config.ts", "vitest.firefox.config.ts", "vitest.chrome.config.ts", "eslint.config.js"]
 }
