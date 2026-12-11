@@ -9,7 +9,7 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
 describe("pnpm gates", () => {
   const steps = pkg.scripts.gates?.split(" && ") ?? [];
 
-  it("runs type check, lint, the repository checks, unit tests, the decision log check, the build and the Firefox tests, in that order", () => {
+  it("runs type check, lint, the repository checks, unit tests, the decision log check, the build, the Firefox tests and the Chrome tests, in that order", () => {
     expect(steps).toEqual([
       "pnpm typecheck",
       "pnpm lint",
@@ -19,6 +19,7 @@ describe("pnpm gates", () => {
       "node scripts/decisions.mjs --check",
       "pnpm build",
       "pnpm test:firefox",
+      "pnpm test:chrome",
     ]);
   });
 
@@ -58,6 +59,16 @@ describe("pnpm gates", () => {
 
   it("builds the extension with WXT", () => {
     expect(pkg.scripts.build).toBe("wxt build");
+  });
+
+  it("builds the Chrome package with WXT (ARC-138)", () => {
+    expect(pkg.scripts["build:chrome"]).toBe("wxt build -b chrome");
+  });
+
+  it("runs the Chrome tests on a fresh Chrome build, with their own Vitest config", () => {
+    expect(pkg.scripts["test:chrome"]).toBe(
+      "pnpm build:chrome && vitest run --config vitest.chrome.config.ts",
+    );
   });
 
   it("keeps Node 22 or newer", () => {
