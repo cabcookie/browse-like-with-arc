@@ -100,3 +100,40 @@ describe("what the command bar asks before it searches", () => {
     await expect(adapter.send({ type: "commandBarState" })).resolves.toMatchObject({ on: false });
   });
 });
+
+describe("the address the command bar opens with (ARC-124)", () => {
+  /** The core with the tab the user is looking at on the address. */
+  async function lookingAt(url: string) {
+    const { adapter, core, browser } = await started();
+    const tab = browser.tabList.add(url, core.spaces.active()!.containerId, "Page", 1, true);
+    browser.tabList.current = tab.id;
+    return adapter;
+  }
+
+  it("is the full address of the page the user is looking at", async () => {
+    const adapter = await lookingAt("https://example.org/club/news?page=2#top");
+
+    await expect(adapter.send({ type: "commandBarState" })).resolves.toMatchObject({
+      address: "https://example.org/club/news?page=2#top",
+    });
+  });
+
+  it.each(["about:blank", "about:preferences", "moz-extension://4f1c/newtab.html"])(
+    "is none on %s, which has no address to show",
+    async (url) => {
+      const adapter = await lookingAt(url);
+
+      const state = (await adapter.send({ type: "commandBarState" })) as { address?: string };
+
+      expect(state.address).toBeUndefined();
+    },
+  );
+
+  it("is none while no browser window has a tab the user is looking at", async () => {
+    const { adapter } = await started();
+
+    const state = (await adapter.send({ type: "commandBarState" })) as { address?: string };
+
+    expect(state.address).toBeUndefined();
+  });
+});

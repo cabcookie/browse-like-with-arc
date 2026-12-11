@@ -119,7 +119,17 @@ describe("docs/design/sidebar.md, choices 28 and on", () => {
     expect(text).toMatch(/focusURLBar|focus(es)? the address bar/i);
   });
 
-  it("says how results are ranked and how many are shown", () => {
+  it("says the overlay and the popup open with the current address, selected, as the owner changed it (ARC-124)", () => {
+    const text = choice(28);
+    expect(text).toMatch(/open the bar with the current page's address/i);
+    expect(text).toMatch(/selected/i);
+    expect(text).not.toMatch(/same empty bar/);
+    expect(text).toMatch(/2026-12-11 \(ARC-124\)/);
+    const row = readProposal().match(/^\| 27 \|.*$/m)?.[0] ?? "";
+    expect(row).toMatch(/the current page's address, selected/i);
+  });
+
+    it("says how results are ranked and how many are shown", () => {
     const text = choice(31);
     expect(text).toMatch(/\b8\b/);
     expect(text).toMatch(/open tab/i);
