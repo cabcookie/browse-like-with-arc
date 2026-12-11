@@ -1,7 +1,7 @@
 // Copying the current URL (ARC-38): the tab the user looks at, and the
-// clipboard. Firefox lets the extension write the clipboard without the
-// clipboardWrite permission right after the user pressed the command's key
-// (spikes/copy-url/).
+// clipboard. With the clipboardWrite permission (ARC-127), Firefox lets the
+// background script write the clipboard also when the key reached it as the
+// page script's message, not as Firefox's command (ARC-123).
 
 import type { CopyUrlAdapter, FocusedTab } from "../../core/copy-url/adapter";
 import { firefox } from "./firefox";

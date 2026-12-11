@@ -33,9 +33,10 @@ describe("the Firefox build", () => {
     });
   });
 
-  it("asks only for the permissions its features need: those approved in ARC-11, tabHide, approved in ARC-16, search, approved in ARC-34, and scripting, approved in ARC-75", () => {
+  it("asks only for the permissions its features need: those approved in ARC-11, tabHide, approved in ARC-16, search, approved in ARC-34, scripting, approved in ARC-75, and clipboardWrite, approved in ARC-127", () => {
     expect([...((manifest.permissions as string[] | undefined) ?? [])].sort()).toEqual([
       "bookmarks",
+      "clipboardWrite",
       "contextualIdentities",
       "cookies",
       "scripting",
