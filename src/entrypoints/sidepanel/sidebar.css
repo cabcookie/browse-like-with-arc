@@ -116,7 +116,12 @@ svg {
   color: var(--text-muted);
 }
 
+/* Only the lists scroll; the header and the Space bar stay put (ARC-122).
+   The lists hold the words for a screen reader, which sit absolutely: the
+   lists are their containing block, so they scroll with the rows instead of
+   reaching below the panel and making the whole page scroll. */
 .lists {
+  position: relative;
   flex: 1;
   overflow: auto;
   padding: 0 6px 8px;
