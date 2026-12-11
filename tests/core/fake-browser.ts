@@ -87,8 +87,6 @@ export class FakeBrowser {
   clipboard: string | undefined = undefined;
   /** Whether the clipboard refuses writes, as Firefox does without user activation. */
   clipboardRefuses = false;
-  /** The tab whose page wrote the clipboard last, or undefined when the background script did. */
-  clipboardWrittenIn: number | undefined = undefined;
   /** Every search the extension ran with the default engine, oldest first. */
   searches: { tabId: number; text: string }[] = [];
   /** The name of the browser's default search engine, if it has one. */
@@ -438,13 +436,6 @@ class FakeCopyUrl implements CopyUrlAdapter {
   async writeText(text: string): Promise<void> {
     if (this.browser.clipboardRefuses) throw new Error("Clipboard write was blocked");
     this.browser.clipboard = text;
-    this.browser.clipboardWrittenIn = undefined;
-  }
-
-  async writeTextIn(tabId: number, text: string): Promise<void> {
-    if (this.browser.clipboardRefuses) throw new Error("Clipboard write was blocked");
-    this.browser.clipboard = text;
-    this.browser.clipboardWrittenIn = tabId;
   }
 }
 

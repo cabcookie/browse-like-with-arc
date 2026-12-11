@@ -192,24 +192,25 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     return started ? open() : ready.then(open);
   };
   adapter.commandBar.onCommandKey((tab) => openBar(tab));
-  /** Runs a command for its key, which Firefox fired, or which the script in the tab's web page took (ARC-123). */
-  const runCommand = (name: string, tabId?: number) => {
-    // The copy waits for nothing: Firefox allows the clipboard write only
-    // shortly after the key press (spikes/copy-url/).
-    if (name === COPY_URL_COMMAND) return copyUrl(adapter, report, tabId).then(() => undefined);
+  /** Switches the Space for a Space key, which Firefox fired, or which the script in a web page took (ARC-123). */
+  const switchSpace = (name: string) => {
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
     return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());
   };
   adapter.commands.onCommand((name) => {
+    // The copy waits for nothing: Firefox allows the clipboard write only
+    // shortly after the key press (spikes/copy-url/).
+    if (name === COPY_URL_COMMAND) return copyUrl(adapter, report).then(() => undefined);
     // Firefox fires the command only where no web page with the script has
     // the keyboard, so the popup opens, before anything waits: Firefox ESR 140
     // opens it only while it handles the key press.
     if (name === COMMAND_BAR_COMMAND) return openBar();
-    return runCommand(name);
+    return switchSpace(name);
   });
-  // The command bar's keys in a page take their own path, onCommandKey.
-  adapter.commands.onPageCommand((name, tabId) => (name === COMMAND_BAR_COMMAND ? undefined : runCommand(name, tabId)));
+  // The script in pages takes only the Space keys this way; the command bar's
+  // keys take their own path, onCommandKey.
+  adapter.commands.onPageCommand((name) => switchSpace(name));
 
   adapter.onMessage((message) => {
     if (isCoreRequest(message)) return Promise.resolve(state);

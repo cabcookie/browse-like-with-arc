@@ -2,4 +2,4 @@
 type: fixed
 ---
 
-Option+Shift+C copies the current URL, and the Space keys switch Spaces, also while you type in a text field of a web page. On a Mac, the field no longer types "Ç" instead.
+The Space keys (Control+1…9 on a Mac) switch Spaces also while you type in a text field of a web page. Copy URL in a text field follows in a later version.

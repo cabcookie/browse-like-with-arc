@@ -1,13 +1,13 @@
 // The script that takes the extension's keys in every web page. While the
 // flag "command-bar" is on, it takes the command bar's keys (ARC-94, choice
 // 28): ⌘L (Ctrl+L on Windows and Linux) and the command bar's own key, ⌘⇧L
-// unless the user set another. Always, it takes the keys of the other
-// commands, Copy URL and the Space keys, as the user set them (ARC-123), so
-// that they work while a field in the page has the keyboard, where macOS's
-// Option would type a character. The core stores the keys for it. It cancels
+// unless the user set another. Always, it takes the Space keys, as the user
+// set them (ARC-123), so that they work while a field in the page has the
+// keyboard, which on macOS takes them first. Copy URL's key stays Firefox's
+// command (ARC-127). The core stores the keys for it. It cancels
 // the key before the page and Firefox see it, so Firefox fires no command,
 // and tells the background script, which shows the command bar over the page
-// or runs the command. It listens in the extension's isolated world, so the
+// or switches the Space. It listens in the extension's isolated world, so the
 // page cannot see it, and reads nothing from the page. The core registers it
 // at every start; in Firefox's address bar, its own pages and the sidebar, no
 // page has the key: ⌘L stays Firefox's, and the other keys fire their

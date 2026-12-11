@@ -38,14 +38,12 @@ function pasteableUrl(tab: FocusedTab | undefined): string | undefined {
  * Writes the focused tab's URL to the clipboard, reports it to the sidebar
  * and returns the URL. Leaves the clipboard as it was, reports nothing and
  * returns undefined in a private window, for an empty page, and when no
- * window has focus. With a tab, the key was pressed in that tab's web page,
- * and the page writes the clipboard: Firefox allows the write there after
- * the key press, but not in the background script (ARC-123).
+ * window has focus.
  */
-export async function copyUrl(adapter: BrowserAdapter, report: Report, tabId?: number): Promise<string | undefined> {
+export async function copyUrl(adapter: BrowserAdapter, report: Report): Promise<string | undefined> {
   const url = pasteableUrl(await adapter.copyUrl.focusedTab());
   if (url === undefined) return undefined;
-  await (tabId === undefined ? adapter.copyUrl.writeText(url) : adapter.copyUrl.writeTextIn(tabId, url));
+  await adapter.copyUrl.writeText(url);
   report({ type: "linkCopied", url });
   return url;
 }
