@@ -29,10 +29,3 @@ export async function openCommandBar(
   if (tab && overlayMayRun(tab.url) && (await adapter.showOverlay(tab.id))) return;
   await adapter.openPopup();
 }
-
-/** Runs the script that takes ⌘L in web pages while the flag is on, and only then. */
-export async function watchCommandKey(adapter: CommandBarAdapter, flags: ExperimentalFlags): Promise<void> {
-  await adapter.watchCommandKey(flags.isOn(COMMAND_BAR_FEATURE)).catch((error: unknown) => {
-    console.error("Browse-like-with-Arc: the command bar's key could not be watched in pages", error);
-  });
-}

@@ -5,7 +5,7 @@ import type { BrowserAdapter } from "./adapter";
 import type { CommandTab } from "./command-bar/adapter";
 import { isCloseNewTabRequest, isCommandBarStateRequest, type CommandBarState } from "./command-bar/messages";
 import { closeNewTab, newTabAddress } from "./command-bar/new-tab";
-import { openCommandBar, watchCommandKey } from "./command-bar/open";
+import { openCommandBar } from "./command-bar/open";
 import { COMMAND_BAR_COMMAND, followCommandBarKey } from "./command-bar/popup";
 import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
 import { COMMAND_BAR_FEATURE } from "./experimental/features";
@@ -24,6 +24,7 @@ import {
   isUndoUnpinRequest,
   type CoreState,
 } from "./messages";
+import { followPageKeys, watchPageKeys } from "./page-keys";
 import { Favicons } from "./pinned/favicons";
 import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
@@ -124,7 +125,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
             Promise.all([
               adoption.start(),
               visited.start(),
-              watchCommandKey(adapter.commandBar, experimental),
+              followPageKeys(adapter.commands, experimental, adapter.storage),
+              watchPageKeys(adapter.commandBar),
             ]),
           ),
         cleanUpPeriod.start(),
@@ -176,7 +178,6 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   pinned.onReport(report);
   experimental.onChange((on) => {
     report({ type: "experimentalChanged", on });
-    void watchCommandKey(adapter.commandBar, experimental);
   });
   adapter.onSidebarConnect((port) => broadcast.connect(port));
   const optionsReports = new OptionsReports();
@@ -190,18 +191,24 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     return started ? open() : ready.then(open);
   };
   adapter.commandBar.onCommandKey((tab) => openBar(tab));
-  adapter.commands.onCommand((name) => {
+  /** Runs a command for its key, which Firefox fired, or which the script in the tab's web page took (ARC-123). */
+  const runCommand = (name: string, tabId?: number) => {
     // The copy waits for nothing: Firefox allows the clipboard write only
     // shortly after the key press (spikes/copy-url/).
-    if (name === COPY_URL_COMMAND) return copyUrl(adapter, report).then(() => undefined);
+    if (name === COPY_URL_COMMAND) return copyUrl(adapter, report, tabId).then(() => undefined);
+    const position = spaceKeyPosition(name);
+    if (position === undefined) return;
+    return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());
+  };
+  adapter.commands.onCommand((name) => {
     // Firefox fires the command only where no web page with the script has
     // the keyboard, so the popup opens, before anything waits: Firefox ESR 140
     // opens it only while it handles the key press.
     if (name === COMMAND_BAR_COMMAND) return openBar();
-    const position = spaceKeyPosition(name);
-    if (position === undefined) return;
-    return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());
+    return runCommand(name);
   });
+  // The command bar's keys in a page take their own path, onCommandKey.
+  adapter.commands.onPageCommand((name, tabId) => (name === COMMAND_BAR_COMMAND ? undefined : runCommand(name, tabId)));
 
   adapter.onMessage((message) => {
     if (isCoreRequest(message)) return Promise.resolve(state);

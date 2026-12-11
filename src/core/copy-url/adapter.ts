@@ -14,4 +14,9 @@ export interface CopyUrlAdapter {
   focusedTab(): Promise<FocusedTab | undefined>;
   /** Writes plain text to the clipboard; rejects when the browser refuses the write. */
   writeText(text: string): Promise<void>;
+  /**
+   * Writes plain text to the clipboard from the web page in the tab, whose
+   * script took the key (ARC-123); rejects when the browser refuses the write.
+   */
+  writeTextIn(tabId: number, text: string): Promise<void>;
 }

@@ -70,6 +70,21 @@ async function pageWithField(kind: string): Promise<{ page: Page; url: string }>
   return { page, url };
 }
 
+/**
+ * The clipboard's plain text, read with the browser's privileges: Firefox
+ * refuses the sidebar page's read while a web page has the keyboard.
+ */
+const clipboard = () =>
+  firefox.runPrivileged<string>(`(() => {
+    const transferable = Components.classes["@mozilla.org/widget/transferable;1"].createInstance(Components.interfaces.nsITransferable);
+    transferable.init(null);
+    transferable.addDataFlavor("text/plain");
+    Services.clipboard.getData(transferable, Services.clipboard.kGlobalClipboard);
+    const data = {};
+    transferable.getTransferData("text/plain", data);
+    return data.value.QueryInterface(Components.interfaces.nsISupportsString).data;
+  })()`);
+
 const typed = (page: Page) =>
   page.evaluate<string>(`(() => { const field = document.getElementById("field"); return field.value ?? field.textContent; })()`);
 
@@ -85,7 +100,7 @@ describe.each(Object.keys(FIELDS))("while %s has the keyboard", (kind) => {
     await firefox.pressKey("Alt+Shift+C");
 
     await expect.poll(() => sidebar.evaluate("window.reports")).toEqual([{ type: "linkCopied", url }]);
-    expect(await sidebar.evaluate("navigator.clipboard.readText()", { userActivation: true })).toBe(url);
+    expect(await clipboard()).toBe(url);
     expect(await typed(page)).toBe("");
     await page.close();
   });
