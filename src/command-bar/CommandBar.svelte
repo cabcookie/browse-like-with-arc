@@ -5,7 +5,8 @@
   // where it is mounted: the page that mounts it closes it with `onclose` on
   // Esc, and with `onopen`, or else `onclose`, once a result opened. Opened
   // on a page, the field shows the page's address, selected (ARC-124): while
-  // it is unchanged, the bar lists nothing and Enter closes it.
+  // it is unchanged, the bar lists nothing and Enter closes it. An address
+  // that arrives after the user typed is dropped (ARC-126).
   import { onMount } from "svelte";
   import type { CommandBarState } from "../core/command-bar/messages";
   import type { SearchTarget } from "../core/visits/messages";
@@ -33,6 +34,8 @@
   let searching: Promise<unknown> = Promise.resolve();
   /** Whether the bar is opening something: a second Enter opens nothing more. */
   let opening = false;
+  /** Whether the user has typed: the page's address then no longer fills the field. */
+  let typed = false;
 
   const rows = $derived(list.results.length + (list.last ? 1 : 0));
 
@@ -43,7 +46,7 @@
     channel.barState().then(
       (answer) => {
         bar = answer;
-        if (answer.address === undefined || !field) return;
+        if (answer.address === undefined || !field || typed || field.value !== "") return;
         field.value = answer.address;
         field.select();
       },
@@ -61,6 +64,7 @@
   }
 
   function oninput() {
+    typed = true;
     const text = field?.value ?? "";
     const id = ++query;
     if (text.trim() === "" || unchanged(text)) {
