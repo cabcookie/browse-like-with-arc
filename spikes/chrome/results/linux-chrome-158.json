@@ -1,0 +1,1164 @@
+{
+  "label": "linux-chrome-158",
+  "playwright": "1.63.0",
+  "startedAt": "2026-12-11T16:47:20.937Z",
+  "isolation": {
+    "namespaces": [
+      "action",
+      "bookmarks",
+      "browsingData",
+      "commands",
+      "cookies",
+      "csi",
+      "dom",
+      "extension",
+      "i18n",
+      "loadTimes",
+      "management",
+      "offscreen",
+      "permissions",
+      "runtime",
+      "scripting",
+      "search",
+      "sessions",
+      "sidePanel",
+      "storage",
+      "tabGroups",
+      "tabs",
+      "windows"
+    ],
+    "profileApi": [],
+    "sharedStore": {
+      "stores": [
+        {
+          "id": "0",
+          "tabIds": [
+            1144515579,
+            1144515580,
+            1144515581
+          ]
+        }
+      ],
+      "tabB": {
+        "cookie": "alice",
+        "localStorage": "alice"
+      }
+    },
+    "incognitoNotAllowed": {
+      "ok": true,
+      "window": null
+    },
+    "isAllowedIncognitoAccess": false,
+    "cookieSwap": [
+      {
+        "cookies": 100,
+        "medianMs": {
+          "read": 3,
+          "remove": 12,
+          "set": 9,
+          "total": 23
+        }
+      },
+      {
+        "cookies": 1000,
+        "medianMs": {
+          "read": 14,
+          "remove": 419,
+          "set": 100,
+          "total": 538
+        }
+      },
+      {
+        "cookies": 3000,
+        "medianMs": {
+          "read": 44,
+          "remove": 3462,
+          "set": 373,
+          "total": 3880
+        }
+      }
+    ],
+    "afterCookieSwap": {
+      "cookie": null,
+      "localStorage": "alice"
+    },
+    "afterBrowsingDataRemove": {
+      "ms": 2.6,
+      "who": {
+        "cookie": null,
+        "localStorage": null
+      }
+    },
+    "liveTabOfOtherSpace": {
+      "cookie": "bob",
+      "localStorage": "alice"
+    },
+    "otherOrigin": {
+      "cookie": null,
+      "localStorage": null
+    },
+    "incognito-split": {
+      "allowIncognitoByUser": "set",
+      "windowsSeen": [
+        null,
+        null
+      ],
+      "isAllowedIncognitoAccess": true,
+      "stores": [
+        {
+          "id": "0",
+          "tabs": 2
+        }
+      ]
+    },
+    "incognito-spanning": {
+      "allowIncognitoByUser": "set",
+      "windowsSeen": [
+        true,
+        true
+      ],
+      "isAllowedIncognitoAccess": true,
+      "stores": [
+        {
+          "id": "0",
+          "tabs": 2
+        },
+        {
+          "id": "1",
+          "tabs": 2
+        }
+      ],
+      "secondIncognitoWindowSees": {
+        "cookie": "carol",
+        "localStorage": "carol"
+      },
+      "incognitoStoreCookies": [
+        "session=carol"
+      ]
+    }
+  },
+  "spaces": {
+    "tabGroups": {
+      "groups": {
+        "a": 1026407151,
+        "b": 1195921018
+      },
+      "tabsInWindow": 6,
+      "keys": [
+        {
+          "name": "next tab from the last tab of A",
+          "key": "ctrl+Tab",
+          "from": "A3",
+          "to": {
+            "title": "A1",
+            "group": {
+              "title": "Space A",
+              "collapsed": false
+            }
+          },
+          "groups": [
+            {
+              "title": "Space A",
+              "collapsed": false
+            },
+            {
+              "title": "Space B",
+              "collapsed": true
+            }
+          ]
+        },
+        {
+          "name": "Ctrl+Page Down from the last tab of A",
+          "key": "ctrl+Next",
+          "from": "A3",
+          "to": {
+            "title": "A1",
+            "group": {
+              "title": "Space A",
+              "collapsed": false
+            }
+          },
+          "groups": [
+            {
+              "title": "Space A",
+              "collapsed": false
+            },
+            {
+              "title": "Space B",
+              "collapsed": true
+            }
+          ]
+        },
+        {
+          "name": "previous tab from the first tab of A",
+          "key": "ctrl+shift+Tab",
+          "from": "A1",
+          "to": {
+            "title": "A3",
+            "group": {
+              "title": "Space A",
+              "collapsed": false
+            }
+          },
+          "groups": [
+            {
+              "title": "Space A",
+              "collapsed": false
+            },
+            {
+              "title": "Space B",
+              "collapsed": true
+            }
+          ]
+        },
+        {
+          "name": "Ctrl+5 (the 5th tab, in collapsed B)",
+          "key": "ctrl+5",
+          "from": "A1",
+          "to": {
+            "title": "A1",
+            "group": {
+              "title": "Space A",
+              "collapsed": false
+            }
+          },
+          "groups": [
+            {
+              "title": "Space A",
+              "collapsed": false
+            },
+            {
+              "title": "Space B",
+              "collapsed": true
+            }
+          ]
+        },
+        {
+          "name": "Ctrl+9 (the last tab, in collapsed B)",
+          "key": "ctrl+9",
+          "from": "A1",
+          "to": {
+            "title": "A3",
+            "group": {
+              "title": "Space A",
+              "collapsed": false
+            }
+          },
+          "groups": [
+            {
+              "title": "Space A",
+              "collapsed": false
+            },
+            {
+              "title": "Space B",
+              "collapsed": true
+            }
+          ]
+        }
+      ],
+      "activateHidden": {
+        "bCollapsedAfter": false
+      },
+      "collapseActive": {
+        "ok": true,
+        "collapsed": true,
+        "activeAfter": "B1",
+        "collapsedAfter": true
+      },
+      "switchMs": {
+        "median": 4,
+        "max": 8
+      },
+      "newTabByUser": {
+        "groupId": -1,
+        "url": "chrome://newtab/"
+      }
+    },
+    "windows": {
+      "a": 386398150,
+      "b": 386398156,
+      "ctrlTabInB": [
+        "B2",
+        "B3",
+        "B1",
+        "B2"
+      ],
+      "switchMs": {
+        "callsMedian": 3,
+        "focusedMedian": 3,
+        "focusedMax": 9
+      },
+      "states": [
+        {
+          "id": 386398150,
+          "state": "minimized",
+          "focused": false
+        },
+        {
+          "id": 386398156,
+          "state": "maximized",
+          "focused": true
+        }
+      ]
+    },
+    "closeRestore": {
+      "before": {
+        "historyLength": 2,
+        "typed": "typed"
+      },
+      "closeMs": 16,
+      "sessions": {
+        "ms": 78,
+        "historyLength": 2,
+        "typed": "",
+        "maxResults": 25
+      },
+      "create": {
+        "ms": 57,
+        "historyLength": 1,
+        "typed": ""
+      }
+    }
+  },
+  "sidebar": {
+    "api": {
+      "functions": [
+        "Side",
+        "close",
+        "getLayout",
+        "getOptions",
+        "getPanelBehavior",
+        "onClosed",
+        "onOpened",
+        "open",
+        "setOptions",
+        "setPanelBehavior"
+      ],
+      "layout": {
+        "side": "right"
+      },
+      "behavior": {
+        "openPanelOnActionClick": false
+      }
+    },
+    "openWithoutGesture": "`sidePanel.open()` may only be called in response to a user gesture.",
+    "openByCommand": {
+      "commands": [
+        {
+          "at": 1797007710940,
+          "command": "open-panel",
+          "tabId": 1239967999
+        }
+      ],
+      "result": [
+        {
+          "at": 1797007710940,
+          "ok": true
+        }
+      ],
+      "panels": [
+        {
+          "windowId": -1,
+          "tabId": -1
+        }
+      ]
+    },
+    "panelLoaded": [
+      {
+        "at": 1797007710981,
+        "from": "chrome-extension://nckokgajmjcopmabljhdaeeaapfbolje/panel.html",
+        "hasFocus": true,
+        "height": 0,
+        "kind": "panel-loaded",
+        "width": 0,
+        "windowId": 1239967997
+      }
+    ],
+    "typedAfterOpen": {
+      "panel": [],
+      "page": [
+        "Ctrl+Control",
+        "Ctrl+Shift"
+      ]
+    },
+    "acrossTabs": {
+      "panels": [
+        {
+          "windowId": -1,
+          "tabId": -1
+        }
+      ],
+      "loads": 1
+    },
+    "newWindow": {
+      "windowId": 1239968002,
+      "panels": [
+        {
+          "windowId": -1,
+          "tabId": -1
+        }
+      ],
+      "afterCommand": [
+        {
+          "windowId": -1,
+          "tabId": -1
+        },
+        {
+          "windowId": -1,
+          "tabId": -1
+        }
+      ]
+    },
+    "width": [
+      {
+        "windowId": 1239968002,
+        "width": 360,
+        "height": 860
+      }
+    ],
+    "windowWidth": [
+      {
+        "id": 1239967997,
+        "width": 1599
+      },
+      {
+        "id": 1239968002,
+        "width": 1599
+      }
+    ],
+    "close": {
+      "result": "closed",
+      "panels": [
+        {
+          "windowId": -1,
+          "tabId": -1
+        }
+      ]
+    }
+  },
+  "keys": {
+    "baseline": [
+      {
+        "key": "Ctrl+L",
+        "newTab": false,
+        "bookmarkCreated": false,
+        "activeTab": "KeyPage",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Ctrl+Control",
+          "Ctrl+l"
+        ]
+      },
+      {
+        "key": "Ctrl+Shift+L",
+        "newTab": false,
+        "bookmarkCreated": false,
+        "activeTab": "KeyPage",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Ctrl+Control",
+          "Ctrl+Shift",
+          "Ctrl+L"
+        ]
+      },
+      {
+        "key": "Ctrl+D",
+        "newTab": false,
+        "bookmarkCreated": true,
+        "activeTab": "KeyPage",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Ctrl+Control",
+          "Ctrl+d"
+        ]
+      },
+      {
+        "key": "Ctrl+T",
+        "newTab": true,
+        "bookmarkCreated": false,
+        "activeTab": "ARC-125 new tab",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Ctrl+Control"
+        ]
+      },
+      {
+        "key": "Alt+Shift+C",
+        "newTab": false,
+        "bookmarkCreated": false,
+        "activeTab": "KeyPage",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Alt+Alt",
+          "Alt+Shift",
+          "Alt+C"
+        ]
+      },
+      {
+        "key": "Ctrl+Shift+C",
+        "newTab": false,
+        "bookmarkCreated": false,
+        "activeTab": "KeyPage",
+        "pageLostFocus": true,
+        "pageSawKeys": [
+          "Ctrl+Control",
+          "Ctrl+Shift",
+          "Ctrl+C"
+        ]
+      },
+      {
+        "key": "Ctrl+1",
+        "newTab": false,
+        "bookmarkCreated": false,
+        "activeTab": "about:blank",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Ctrl+Control",
+          "Ctrl+1"
+        ]
+      },
+      {
+        "key": "Ctrl+9",
+        "newTab": false,
+        "bookmarkCreated": false,
+        "activeTab": "Other",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Ctrl+Control",
+          "Ctrl+9"
+        ]
+      },
+      {
+        "key": "Alt+1",
+        "newTab": false,
+        "bookmarkCreated": false,
+        "activeTab": "about:blank",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Alt+Alt",
+          "Alt+1"
+        ]
+      },
+      {
+        "key": "Ctrl+Tab",
+        "newTab": false,
+        "bookmarkCreated": false,
+        "activeTab": "Other",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Ctrl+Control"
+        ]
+      },
+      {
+        "key": "Ctrl+Shift+Y",
+        "newTab": false,
+        "bookmarkCreated": false,
+        "activeTab": "KeyPage",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Ctrl+Control",
+          "Ctrl+Shift",
+          "Ctrl+Y"
+        ]
+      },
+      {
+        "key": "Alt+Shift+P",
+        "newTab": true,
+        "bookmarkCreated": false,
+        "activeTab": "ARC-125 new tab",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Alt+Alt",
+          "Alt+Shift",
+          "Alt+P"
+        ]
+      },
+      {
+        "key": "Alt+Shift+Y",
+        "newTab": false,
+        "bookmarkCreated": false,
+        "activeTab": "KeyPage",
+        "pageLostFocus": false,
+        "pageSawKeys": [
+          "Alt+Alt",
+          "Alt+Shift",
+          "Alt+Y"
+        ]
+      }
+    ],
+    "shortcutsPage": [
+      {
+        "key": "ctrl+l",
+        "shows": "Ctrl + L",
+        "invalid": false,
+        "error": null
+      },
+      {
+        "key": "ctrl+d",
+        "shows": "Ctrl + D",
+        "invalid": false,
+        "error": null
+      },
+      {
+        "key": "ctrl+t",
+        "shows": "Ctrl + T",
+        "invalid": false,
+        "error": null
+      },
+      {
+        "key": "ctrl+Tab",
+        "shows": "",
+        "invalid": true,
+        "error": "Include either Ctrl or Alt"
+      },
+      {
+        "key": "alt+shift+c",
+        "shows": "Alt + Shift + C",
+        "invalid": false,
+        "error": null
+      },
+      {
+        "key": "ctrl+shift+c",
+        "shows": "Ctrl + Shift + C",
+        "invalid": false,
+        "error": null
+      },
+      {
+        "key": "ctrl+1",
+        "shows": "Ctrl + 1",
+        "invalid": false,
+        "error": null
+      },
+      {
+        "key": "ctrl+shift+y",
+        "shows": "Ctrl + Shift + Y",
+        "invalid": false,
+        "error": null
+      },
+      {
+        "savedBinding": null
+      }
+    ],
+    "keys": [
+      {
+        "key": "Ctrl+L",
+        "purpose": "command bar (requirement 10)",
+        "loads": true,
+        "assignedFromManifest": null,
+        "boundByUser": "ok",
+        "assignedByUser": "Ctrl+L",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Ctrl+Control"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Ctrl+Shift+L",
+        "purpose": "command bar popup (ARC-91)",
+        "loads": true,
+        "assignedFromManifest": null,
+        "boundByUser": "ok",
+        "assignedByUser": "Ctrl+Shift+L",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Ctrl+Control",
+              "Ctrl+Shift"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Ctrl+D",
+        "purpose": "pin (requirement 3)",
+        "loads": true,
+        "assignedFromManifest": null,
+        "boundByUser": "ok",
+        "assignedByUser": "Ctrl+D",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Ctrl+Control"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Ctrl+T",
+        "purpose": "new tab / command bar (requirements 2, 10)",
+        "loads": true,
+        "assignedFromManifest": null,
+        "boundByUser": "ok",
+        "assignedByUser": "Ctrl+T",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Ctrl+Control"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Alt+Shift+C",
+        "purpose": "copy URL (requirement 7)",
+        "loads": true,
+        "assignedFromManifest": null,
+        "boundByUser": "ok",
+        "assignedByUser": "Alt+Shift+C",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Alt+Alt",
+              "Alt+Shift"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Ctrl+Shift+C",
+        "purpose": "copy URL, the GENESIS key (requirement 7)",
+        "loads": true,
+        "assignedFromManifest": null,
+        "boundByUser": "ok",
+        "assignedByUser": "Ctrl+Shift+C",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Ctrl+Control",
+              "Ctrl+Shift"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Ctrl+1",
+        "purpose": "Space 1 (requirement 9)",
+        "loads": true,
+        "assignedFromManifest": null,
+        "boundByUser": "ok",
+        "assignedByUser": "Ctrl+1",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Ctrl+Control"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Ctrl+9",
+        "purpose": "Space 9 (requirement 9)",
+        "loads": true,
+        "assignedFromManifest": null,
+        "boundByUser": "ok",
+        "assignedByUser": "Ctrl+9",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Ctrl+Control"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Alt+1",
+        "purpose": "Space 1, the Windows default (ARC-15)",
+        "loads": true,
+        "assignedFromManifest": null,
+        "boundByUser": "ok",
+        "assignedByUser": "Alt+1",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Alt+Alt"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Ctrl+Tab",
+        "purpose": "recent-use switching (requirement 8)",
+        "loads": true,
+        "assignedFromManifest": null,
+        "boundByUser": "ok",
+        "assignedByUser": "Ctrl+Tab",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Ctrl+Control"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Ctrl+Shift+Y",
+        "purpose": "control: a key Chrome does not use on Linux",
+        "loads": true,
+        "assignedFromManifest": "Ctrl+Shift+Y",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Ctrl+Control",
+              "Ctrl+Shift"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Alt+Shift+P",
+        "purpose": "control: another Alt+Shift key",
+        "loads": true,
+        "assignedFromManifest": null,
+        "boundByUser": "ok",
+        "assignedByUser": "Alt+Shift+P",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Alt+Alt",
+              "Alt+Shift"
+            ]
+          }
+        }
+      },
+      {
+        "key": "Alt+Shift+Y",
+        "purpose": "control: Alt+Shift with the free letter",
+        "loads": true,
+        "assignedFromManifest": "Alt+Shift+Y",
+        "pressed": {
+          "commandFired": true,
+          "chrome": {
+            "newTab": false,
+            "bookmarkCreated": false,
+            "activeTab": "KeyPage",
+            "pageLostFocus": false,
+            "pageSawKeys": [
+              "Alt+Alt",
+              "Alt+Shift"
+            ]
+          }
+        }
+      }
+    ],
+    "fourKeyLimit": {
+      "loaded": false,
+      "note": "launch did not finish: Chrome shows the load error dialog (see screenshot)"
+    },
+    "twelveCommandsFourKeys": [
+      "_execute_action=(none)",
+      "c1=Ctrl+Shift+Y",
+      "c10=(none)",
+      "c11=(none)",
+      "c12=(none)",
+      "c2=Ctrl+Shift+K",
+      "c3=Ctrl+Shift+E",
+      "c4=Ctrl+Shift+U",
+      "c5=(none)",
+      "c6=(none)",
+      "c7=(none)",
+      "c8=(none)",
+      "c9=(none)"
+    ]
+  },
+  "pages": {
+    "newTab": {
+      "tab": {
+        "url": "chrome://newtab/",
+        "title": "ARC-125 new tab"
+      },
+      "loaded": [
+        {
+          "active": "field",
+          "at": 1797007819316,
+          "from": "chrome-extension://gnadkhhanonbihbjknglagdmcgopgapj/newtab.html",
+          "hasFocus": true,
+          "href": "chrome-extension://gnadkhhanonbihbjknglagdmcgopgapj/newtab.html",
+          "kind": "newtab-loaded",
+          "tabId": 1817504808
+        }
+      ],
+      "typedIntoPage": null,
+      "note": "the page got no keys; see the screenshot for the omnibox",
+      "byTabsCreate": {
+        "url": "chrome://newtab/",
+        "title": "ARC-125 new tab"
+      }
+    },
+    "bookmarks": {
+      "rootId": "0",
+      "top": [
+        {
+          "id": "1",
+          "title": "Bookmarks bar",
+          "folderType": "bookmarks-bar",
+          "syncing": false
+        },
+        {
+          "id": "2",
+          "title": "Other bookmarks",
+          "folderType": "other",
+          "syncing": false
+        }
+      ],
+      "createUnderRoot": {
+        "ok": false,
+        "error": "Can't modify the root bookmark folders."
+      },
+      "spacesFolder": {
+        "parentId": "2",
+        "id": "5"
+      },
+      "entryId": "7",
+      "moveToRoot": "Can't modify the root bookmark folders.",
+      "ctrlD": [
+        {
+          "id": "5",
+          "parentId": "2",
+          "title": "Spaces"
+        },
+        {
+          "id": "6",
+          "parentId": "5",
+          "title": "Work"
+        },
+        {
+          "id": "7",
+          "parentId": "6",
+          "title": "Example",
+          "url": "https://example.com/"
+        },
+        {
+          "id": "8",
+          "parentId": "6",
+          "title": "Start",
+          "url": "http://127.0.0.1:8767/?title=Start"
+        }
+      ]
+    },
+    "favicons": {
+      "tabFavIconUrl": "http://127.0.0.1:8767/favicon.png",
+      "at": 1797007826366,
+      "chromeFavicon": {
+        "ok": false,
+        "src": "chrome://favicon/size/32/http://127.0.0.1:8767/?title=Favicon"
+      },
+      "extensionFavicon": {
+        "height": 32,
+        "ok": true,
+        "src": "/_favicon/?pageUrl=http%3A%2F%2F127.0.0.1%3A8767%2F%3Ftitle%3DFavicon&size=32",
+        "width": 32
+      },
+      "from": "chrome-extension://gnadkhhanonbihbjknglagdmcgopgapj/newtab.html?favicon=http%3A%2F%2F127.0.0.1%3A8767%2F%3Ftitle%3DFavicon",
+      "kind": "favicons",
+      "ownPixels": {
+        "bytes": 115,
+        "centre": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "type": ""
+      },
+      "tabId": 1817504811,
+      "unknownPixels": {
+        "bytes": 601,
+        "centre": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "type": ""
+      }
+    }
+  },
+  "worker": {
+    "afterWake": {
+      "memory": null,
+      "session": "kept in storage.session",
+      "starts": 2,
+      "tabsCreated": [
+        1797007828845,
+        1797007830965
+      ]
+    },
+    "idleStop": {
+      "stoppedAfterMs": null,
+      "note": "still running after 45 s"
+    },
+    "dom": {
+      "document": "undefined",
+      "OffscreenCanvas": "function",
+      "createImageBitmap": "function",
+      "FileReader": "function",
+      "DOMParser": "undefined",
+      "localStorage": "undefined",
+      "browser": "object",
+      "clipboard": "object"
+    },
+    "clipboardWrite": "Failed to execute 'writeText' on 'Clipboard': Write permission denied.",
+    "adapterCalls": {
+      "action.openPopup": "function",
+      "action.setTitle": "function",
+      "bookmarks.getSubTree": "function",
+      "commands.getAll": "function",
+      "commands.update": "undefined",
+      "commands.onChanged": "undefined",
+      "contextualIdentities.create": "undefined",
+      "offscreen.createDocument": "function",
+      "scripting.registerContentScripts": "function",
+      "search.get": "undefined",
+      "search.query": "function",
+      "sidebarAction.open": "undefined",
+      "storage.session.get": "function",
+      "tabs.hide": "undefined",
+      "tabs.show": "undefined",
+      "tabGroups.update": "function",
+      "windows.update": "function"
+    },
+    "openShortcutsPage": "chrome://extensions/shortcuts"
+  },
+  "product": {
+    "asBuilt": {
+      "loaded": false,
+      "note": "launch did not finish: Chrome shows the load error dialog (see screenshot)"
+    },
+    "extension": {
+      "state": "ENABLED",
+      "installWarnings": [],
+      "manifestErrors": [
+        "Permission 'contextualIdentities' is unknown.",
+        "Permission 'tabHide' is unknown."
+      ],
+      "runtimeErrors": [
+        {
+          "message": "Browse-like-with-Arc: the core did not start TypeError: This event does not support filters",
+          "source": "background.js",
+          "context": "background.js",
+          "stack": [
+            "(anonymous function)@background.js:5"
+          ]
+        },
+        {
+          "message": "Unchecked runtime.lastError: Could not establish connection. Receiving end does not exist.",
+          "source": "sidepanel.html",
+          "context": "sidepanel.html",
+          "stack": [
+            "(anonymous function)@sidepanel.html:0"
+          ]
+        }
+      ],
+      "commands": [
+        "_execute_action=(none)",
+        "copy-url=(none)",
+        "open-command-bar=(none)",
+        "switch-space-1=(none)",
+        "switch-space-2=(none)",
+        "switch-space-3=(none)",
+        "switch-space-4=(none)",
+        "switch-space-5=(none)",
+        "switch-space-6=(none)",
+        "switch-space-7=(none)",
+        "switch-space-8=(none)",
+        "switch-space-9=(none)"
+      ],
+      "permissions": {
+        "runtimeHostPermissions": {
+          "hasAllHosts": true,
+          "hostAccess": "ON_ALL_SITES",
+          "hosts": [
+            {
+              "granted": true,
+              "host": "<all_urls>"
+            }
+          ]
+        },
+        "simplePermissions": [
+          {
+            "message": "Replace the page you see when opening a new tab",
+            "submessages": []
+          },
+          {
+            "message": "Read your browsing history",
+            "submessages": []
+          },
+          {
+            "message": "Read and change your bookmarks",
+            "submessages": []
+          }
+        ]
+      }
+    },
+    "worker": [
+      "chrome-extension://oenndcgkobmdaeglgcdgfhdkiejnneog/background.js"
+    ],
+    "sidePanelText": "",
+    "pageErrors": [
+      "Unchecked runtime.lastError: Could not establish connection. Receiving end does not exist."
+    ]
+  }
+}
