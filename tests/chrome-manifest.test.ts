@@ -53,7 +53,7 @@ describe("the Chrome build", () => {
     expect(manifest.side_panel).toEqual({ default_path: "sidepanel.html" });
   });
 
-  it("gives the toolbar button the extension's name and no popup, and keeps Chrome's new tab page (open question 5)", () => {
+  it("gives the toolbar button the extension's name and no popup, and keeps Chrome's new tab page (choice 5)", () => {
     expect(manifest.action).toEqual({ default_title: "Browse-like-with-Arc" });
     expect(manifest).not.toHaveProperty("chrome_url_overrides");
   });

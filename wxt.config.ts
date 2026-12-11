@@ -167,7 +167,7 @@ export default defineConfig({
       if (wxt.config.browser === "chrome") {
         // The toolbar button will open the side panel, not the command bar's
         // popup, and Chrome keeps its own new tab page (docs/design/chrome.md,
-        // open question 5). WXT adds both from the entrypoints.
+        // choice 5). WXT adds both from the entrypoints.
         manifest.action = { default_title: manifest.name };
         delete manifest.chrome_url_overrides;
         delete manifest.browser_specific_settings;
