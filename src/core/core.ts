@@ -3,6 +3,7 @@
 
 import type { BrowserAdapter } from "./adapter";
 import type { CommandTab } from "./command-bar/adapter";
+import { barAddress } from "./command-bar/address";
 import { isCloseNewTabRequest, isCommandBarStateRequest, type CommandBarState } from "./command-bar/messages";
 import { closeNewTab, newTabAddress } from "./command-bar/new-tab";
 import { openCommandBar, watchCommandKey } from "./command-bar/open";
@@ -228,6 +229,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
           on: experimental.isOn(COMMAND_BAR_FEATURE),
           space: spaces.active()?.name,
           engine: await adapter.search.defaultEngine(),
+          address: barAddress((await adapter.tabList.current())?.url),
         }),
       );
     }
