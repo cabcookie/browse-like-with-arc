@@ -192,25 +192,24 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     return started ? open() : ready.then(open);
   };
   adapter.commandBar.onCommandKey((tab) => openBar(tab));
-  /** Switches the Space for a Space key, which Firefox fired, or which the script in a web page took (ARC-123). */
-  const switchSpace = (name: string) => {
+  /** Runs a command for its key, which Firefox fired, or which the script in a web page took (ARC-123). */
+  const runCommand = (name: string) => {
+    // The copy waits for nothing (spikes/copy-url/); clipboardWrite lets it
+    // write after the script in a page took the key too (ARC-127).
+    if (name === COPY_URL_COMMAND) return copyUrl(adapter, report).then(() => undefined);
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
     return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());
   };
   adapter.commands.onCommand((name) => {
-    // The copy waits for nothing: Firefox allows the clipboard write only
-    // shortly after the key press (spikes/copy-url/).
-    if (name === COPY_URL_COMMAND) return copyUrl(adapter, report).then(() => undefined);
     // Firefox fires the command only where no web page with the script has
     // the keyboard, so the popup opens, before anything waits: Firefox ESR 140
     // opens it only while it handles the key press.
     if (name === COMMAND_BAR_COMMAND) return openBar();
-    return switchSpace(name);
+    return runCommand(name);
   });
-  // The script in pages takes only the Space keys this way; the command bar's
-  // keys take their own path, onCommandKey.
-  adapter.commands.onPageCommand((name) => switchSpace(name));
+  // The command bar's keys in a page take their own path, onCommandKey.
+  adapter.commands.onPageCommand((name) => (name === COMMAND_BAR_COMMAND ? undefined : runCommand(name)));
 
   adapter.onMessage((message) => {
     if (isCoreRequest(message)) return Promise.resolve(state);

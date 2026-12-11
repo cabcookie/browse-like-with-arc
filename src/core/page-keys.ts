@@ -1,20 +1,19 @@
-// The Space keys while a web page has the keyboard (ARC-123). A field in the
-// page gets a key before Firefox does, so Firefox never fires the extension's
-// command: on macOS a field takes Control+1…9, and Option with a letter or
-// digit types a character there; a page can also swallow a key. The script in
-// every web page (ARC-94) therefore takes the Space keys, as the user set
-// them, cancels them before the field gets them, and asks the core to switch
-// the Space. It takes the command bar's keys only while the command bar is on.
-// Copy URL's key stays Firefox's command: a page cannot write the clipboard
-// after the key in Firefox ESR 140, and the permission that would let the
-// background script do it waits for the owner (ARC-127). The core keeps what
-// the script needs in one storage.local key.
+// The extension's keys while a web page has the keyboard (ARC-123). A field in
+// the page gets a key before Firefox does, so Firefox never fires the
+// extension's command: on macOS a field takes Control+1…9, and Option with a
+// letter or digit types a character there ("Ç" for Option+Shift+C); a page can
+// also swallow a key. The script in every web page (ARC-94) therefore takes
+// the keys of every command but the command bar's, as the user set them,
+// cancels them before the field gets them, and asks the core to run the
+// command. It takes the command bar's keys only while the command bar is on.
+// Copy URL writes the clipboard from the background script, which the
+// permission clipboardWrite allows without the key press (ARC-127). The core
+// keeps what the script needs in one storage.local key.
 
 import type { CommandAdapter, StorageAdapter } from "./adapter";
 import type { CommandBarAdapter } from "./command-bar/adapter";
 import { type CommandKeyPress, matchesShortcut } from "./command-bar/command-key";
 import { COMMAND_BAR_COMMAND } from "./command-bar/popup";
-import { COPY_URL_COMMAND } from "./copy-url/copy-url";
 import { COMMAND_BAR_FEATURE } from "./experimental/features";
 import type { ExperimentalFlags } from "./experimental/flags";
 import { ofType } from "./messages";
@@ -27,7 +26,7 @@ export interface StoredPageKeys {
   version: 1;
   /** Whether the script takes the command bar's keys: while the command bar is on. */
   commandBar: boolean;
-  /** Each Space key as the browser names it, by the command's name; a command without a key is left out. */
+  /** Each command's key as the browser names it, by the command's name; a command without a key is left out. */
   commands: Record<string, string>;
 }
 
@@ -44,9 +43,6 @@ export function isPageCommandMessage(message: unknown): message is PageCommandMe
   return ofType(message, "pageCommand") && typeof (message as { command?: unknown }).command === "string";
 }
 
-/** The commands the script never takes as page commands: they have paths of their own. */
-const OWN_PATHS = new Set([COMMAND_BAR_COMMAND, COPY_URL_COMMAND]);
-
 /**
  * Keeps the keys the script in pages takes in storage.local, now and whenever
  * the user changes a key or turns the command bar on or off. Resolves once
@@ -60,7 +56,7 @@ export function followPageKeys(commands: CommandAdapter, flags: ExperimentalFlag
       commandBar: flags.isOn(COMMAND_BAR_FEATURE),
       commands: Object.fromEntries(
         shortcuts
-          .filter(({ name, shortcut }) => !OWN_PATHS.has(name) && shortcut !== "")
+          .filter(({ name, shortcut }) => name !== COMMAND_BAR_COMMAND && shortcut !== "")
           .map(({ name, shortcut }) => [name, shortcut]),
       ),
     };
