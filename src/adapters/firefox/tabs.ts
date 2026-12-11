@@ -2,6 +2,7 @@
 
 import type { ActiveTab, Tab, TabAdapter } from "../../core/adapter";
 import { firefox, type FirefoxTab } from "./firefox";
+import { firefoxTabUpdates, type ListenToTabUpdates } from "./tab-updates";
 
 /** Firefox's default container, for a tab that names none. */
 const DEFAULT_CONTAINER = "firefox-default";
@@ -15,6 +16,8 @@ const toTab = (tab: FirefoxTab): Tab => ({
 });
 
 export class FirefoxTabs implements TabAdapter {
+  constructor(private readonly updates: ListenToTabUpdates = firefoxTabUpdates) {}
+
   async open(url: string, containerId: string): Promise<Tab> {
     return toTab(await firefox.tabs.create({ url, cookieStoreId: containerId, active: true }));
   }
@@ -50,10 +53,8 @@ export class FirefoxTabs implements TabAdapter {
   }
 
   onUpdated(listener: (tab: Tab) => void): void {
-    // The filter keeps Firefox from waking the core for loading states,
-    // favicons and the like: only a new URL or title matters to drift.
-    firefox.tabs.onUpdated.addListener((_tabId, _changes, tab) => listener(toTab(tab)), {
-      properties: ["url", "title"],
-    });
+    // Only a new URL or title matters to drift; in Firefox the filter keeps
+    // the core asleep through loading states, favicons and the like.
+    this.updates<FirefoxTab>(["url", "title"], (_tabId, _changes, tab) => listener(toTab(tab)));
   }
 }

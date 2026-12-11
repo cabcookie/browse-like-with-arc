@@ -22,6 +22,8 @@ export interface ExtensionReport {
 export interface Chrome {
   extensionId: string;
   context: BrowserContext;
+  /** Runs a function in the extension's service worker, with its chrome.* APIs, and returns its value. */
+  inWorker<T>(fn: () => T | Promise<T>): Promise<T>;
   /** Reads the extension's state, warnings and errors from chrome://extensions. */
   report(): Promise<ExtensionReport>;
   close(): Promise<void>;
@@ -82,9 +84,19 @@ export const startChrome = async (): Promise<Chrome> => {
     // Chrome refuses a manifest it cannot read, such as one with more than four suggested keys.
     throw new Error(`Chrome did not load the extension in ${CHROME_BUILD}`);
   }
+  const worker = async () => {
+    const url = `chrome-extension://${extensionId}/background.js`;
+    return (
+      context.serviceWorkers().find((w) => w.url() === url) ??
+      (await context.waitForEvent("serviceworker", { predicate: (w) => w.url() === url }))
+    );
+  };
   return {
     extensionId,
     context,
+    async inWorker(fn) {
+      return (await worker()).evaluate(fn);
+    },
     async report() {
       // Gives the new start time to run and to report what it threw.
       await sleep(3000);
