@@ -44,7 +44,10 @@ const TAKES_KEYS_LIKE_MACOS = `<script>
 beforeAll(async () => {
   server = createServer((request, response) => {
     // A page under /plain/ has a field as Linux has it, which takes none of these keys.
-    const [, plain, kind] = /^\/(plain\/)?([a-z]+)\//.exec(request.url!)!;
+    const match = /^\/(plain\/)?([a-z]+)\//.exec(request.url!);
+    // Anything else, such as the favicon Firefox asks for, is not here.
+    if (!match || !(match[2]! in FIELDS)) return void response.writeHead(404).end();
+    const [, plain, kind] = match;
     response.setHeader("Content-Type", "text/html; charset=utf-8");
     response.end(`<!doctype html><title>${request.url}</title><body>${FIELDS[kind!]}${plain ? "" : TAKES_KEYS_LIKE_MACOS}</body>`);
   });
