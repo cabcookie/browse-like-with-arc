@@ -13,7 +13,7 @@ import { FakeBarChannel, settle } from "./fake-bar-channel";
 const ADDRESS = "https://example.org/club/news";
 const news: SearchResult = { kind: "tab", tabId: 12, title: "Club news", url: ADDRESS, opens: "focusTab" };
 
-async function barOn(address: string | undefined = ADDRESS) {
+async function barOn(address: string | undefined) {
   const channel = new FakeBarChannel();
   channel.state = { on: true, space: "Work", engine: "DuckDuckGo", address };
   channel.answer = () => [news];
@@ -27,7 +27,7 @@ async function barOn(address: string | undefined = ADDRESS) {
 
 describe("the command bar opened on a page", () => {
   it("shows the page's whole address in the field, wholly selected, with the keyboard in it", async () => {
-    const { field } = await barOn();
+    const { field } = await barOn(ADDRESS);
 
     expect(field.value).toBe(ADDRESS);
     expect(document.activeElement).toBe(field);
@@ -35,7 +35,7 @@ describe("the command bar opened on a page", () => {
   });
 
   it("selects the whole address again whenever its page gets the focus", async () => {
-    const { field } = await barOn();
+    const { field } = await barOn(ADDRESS);
     field.setSelectionRange(3, 3);
 
     window.dispatchEvent(new FocusEvent("focus"));
@@ -44,14 +44,14 @@ describe("the command bar opened on a page", () => {
   });
 
   it("lists nothing while the address is unchanged, as the empty bar (choice 32)", async () => {
-    const { rows, channel } = await barOn();
+    const { rows, channel } = await barOn(ADDRESS);
 
     expect(rows()).toEqual([]);
     expect(channel.searches).toEqual([]);
   });
 
   it("closes on Enter while the address is unchanged, opening nothing", async () => {
-    const { field, channel, close } = await barOn();
+    const { field, channel, close } = await barOn(ADDRESS);
 
     press(field, "Enter");
     await settle();
@@ -61,7 +61,7 @@ describe("the command bar opened on a page", () => {
   });
 
   it("closes on Ctrl+Enter while the address is unchanged, opening nothing", async () => {
-    const { field, channel, close } = await barOn();
+    const { field, channel, close } = await barOn(ADDRESS);
 
     press(field, "Enter", { ctrlKey: true });
     await settle();
@@ -71,7 +71,7 @@ describe("the command bar opened on a page", () => {
   });
 
   it("searches once the address is edited, and Enter on the last line opens the edited address", async () => {
-    const { field, rows, channel } = await barOn();
+    const { field, rows, channel } = await barOn(ADDRESS);
 
     type(field, `${ADDRESS}/2`);
     await settle();
@@ -84,7 +84,7 @@ describe("the command bar opened on a page", () => {
   });
 
   it("lists nothing again and closes on Enter when the edit is undone", async () => {
-    const { field, rows, channel, close } = await barOn();
+    const { field, rows, channel, close } = await barOn(ADDRESS);
     type(field, `${ADDRESS}/2`);
     await settle();
 
