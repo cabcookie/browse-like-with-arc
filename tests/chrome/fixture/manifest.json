@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "Chrome harness fixture",
+  "version": "0.0.1",
+  "description": "The smallest extension with a service worker, for the Chrome harness's first test until the Chrome build loads (ARC-138).",
+  "background": { "service_worker": "background.js" }
+}
