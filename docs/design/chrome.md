@@ -7,7 +7,7 @@ The spike (ARC-125, [`docs/spikes/chrome.md`](../spikes/chrome.md), "the spike" 
 - **ARC-131, A.** The manifest suggests at most four keys that Chrome leaves free, one of them opens the side panel. A setup step "Bind your keys" opens `chrome://extensions/shortcuts` for the rest. Requirement 8's recent order is dropped in Chrome.
 - **ARC-132, A.** The Chrome manifest adds `sidePanel`, `tabGroups`, `offscreen` and `favicon`.
 
-This design turns those answers into a plan the owner approves before the build. It writes no product code. Each Chrome fact names the part of the spike it comes from, as "spike §2" for the spike's question 2. A fact the spike did not check, and that cannot be checked here (developer.chrome.com is not reachable from the cloud environment), is marked **to verify in the build**; the build ticket that needs it checks it first. Anything a user sees that the owner's four answers do not settle is an open question at the end, with options and a recommendation.
+This design turns those answers into a plan for the build, and the owner approved it on 2026-12-11 with all six of its choices (ARC-137). It writes no product code. Each Chrome fact names the part of the spike it comes from, as "spike §2" for the spike's question 2. A fact the spike did not check, and that cannot be checked here (developer.chrome.com is not reachable from the cloud environment), is marked **to verify in the build**; the build ticket that needs it checks it first. What a user sees that the four answers left open is settled in the six choices at the end, each with its options and its reasons.
 
 The frames are in [`chrome.html`](chrome.html): static HTML and CSS, like [`sidebar.html`](sidebar.html). Where this design says nothing, Chrome does what `docs/design/sidebar.md` and `docs/design/setup.md` say for Firefox.
 
@@ -33,7 +33,7 @@ The side panel draws each Space's dot in the Chrome colour of its group, so the 
 
 **Bound tabs and pinned entries.** A pinned entry's bound tab lives in its Space's group like any other tab of the Space; the group does not separate pinned and temporary tabs, and the extension does not reorder tabs inside it. Pinned entries are bookmarks, so they do not depend on groups at all: a Space whose group is gone still shows every pinned entry, closed.
 
-**The user acts on groups in Chrome's own tab strip.** Chrome lets the user click a chip, drag tabs between groups, rename, recolour, ungroup or close a group. The spike showed only the chip click (spike §2: a click on a chip expands that Space's tabs); the rest is Chrome's ordinary behaviour, **to verify in the build**. What the extension does with each is open questions 1 to 3 below. Where this design needs an answer for the build, it takes the recommendation.
+**The user acts on groups in Chrome's own tab strip.** Chrome lets the user click a chip, drag tabs between groups, rename, recolour, ungroup or close a group. The spike showed only the chip click (spike §2: a click on a chip expands that Space's tabs); the rest is Chrome's ordinary behaviour, **to verify in the build**. What the extension does with each is settled in choices 1 to 3 below.
 
 - Activating a tab of another Space, by a click in the strip or by any other way, switches to that Space (ARC-107's rule), and the leaving Space's group collapses.
 - Closing a group closes its tabs: bound entries show as closed, temporary tabs leave the list, as when the user closes them one by one.
@@ -79,7 +79,7 @@ Chrome refuses to load an extension that suggests more than four keys (spike §4
 
 ### The suggested keys
 
-The manifest suggests two keys, the two the spike saw Chrome assign. The other two places stay empty until the owner decides open question 4.
+The manifest suggests two keys, the two the spike saw Chrome assign. The other two places stay empty (choice 4).
 
 | Command | Description in Chrome's shortcut page | Windows and Linux | macOS | Why this command | Spike evidence |
 | --- | --- | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ How the offscreen page writes is **to verify in the build**: Chrome's docs show 
 
 ## The guided setup for Chrome
 
-The setup page opens once after install and again from the options page, as in Firefox (requirement 12, `docs/design/setup.md`). It changes no setting itself. Firefox's steps 1 to 4 and 6 do not apply: Chrome has no vertical tabs setting to point at (none found by the spike, spike §6's list of Chrome's APIs has nothing for it), no recent-order setting for Ctrl+Tab (spike §4), and, with the recommendation of open question 5, no new tab page of the extension's. Chrome's names in the steps are **to verify in the build** against a Chrome stable in English; the spike ran Chrome for Testing 158 on Linux only (spike, "How it was tested").
+The setup page opens once after install and again from the options page, as in Firefox (requirement 12, `docs/design/setup.md`). It changes no setting itself. Firefox's steps 1 to 4 and 6 do not apply: Chrome has no vertical tabs setting to point at (none found by the spike, spike §6's list of Chrome's APIs has nothing for it), no recent-order setting for Ctrl+Tab (spike §4), and, by choice 5, no new tab page of the extension's. Chrome's names in the steps are **to verify in the build** against a Chrome stable in English; the spike ran Chrome for Testing 158 on Linux only (spike, "How it was tested").
 
 | # | Step | Shown in |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ The Chrome build is the same WXT project built with `-b chrome` (spike §6), wit
 }
 ```
 
-`switch-space-2` to `switch-space-8` are written like 1 and 9 and left out above for length. No `chrome_url_overrides`: see open question 5.
+`switch-space-2` to `switch-space-8` are written like 1 and 9 and left out above for length. No `chrome_url_overrides`: see choice 5.
 
 | Permission | What needs it | Approved |
 | --- | --- | --- |
@@ -229,7 +229,7 @@ The Chrome build is the same WXT project built with `-b chrome` (spike §6), wit
 | # | Requirement | In Chrome | How, or why |
 | --- | --- | --- | --- |
 | 1 | Bookmark sidebar | Changed | Chrome's side panel instead of Firefox's sidebar: 360 px, on the right unless the user moves it, opened by key or button, per window (spike §3) |
-| 2 | Temporary tabs | Changed | A Space's tabs are its group's tabs; new tabs join the active Space's group (spike §2). ⌘T is Chrome's own new tab, moved into the Space (open question 5) |
+| 2 | Temporary tabs | Changed | A Space's tabs are its group's tabs; new tabs join the active Space's group (spike §2). ⌘T is Chrome's own new tab, moved into the Space (choice 5) |
 | 3 | Pin with ⌘D | As in Firefox | Chrome's star, then the extension moves the bookmark into the Space's folder (spike §4) |
 | 4 | Drift | As in Firefox | `tabs.onUpdated` filtered in the listener, since Chrome's takes no filter (spike §6) |
 | 5 | Split pair | Dropped | Dropped in both browsers by the owner on 2026-12-02 (ARC-121) |
@@ -237,7 +237,7 @@ The Chrome build is the same WXT project built with `-b chrome` (spike §6), wit
 | 7 | Copy URL | Changed | Suggested key Alt+Shift+Y (⌥⇧Y), the user may bind Alt+Shift+C; written through an offscreen document (spike §4, §6) |
 | 8 | Recent-use switching | Dropped in part | Ctrl+Tab cannot be taken and Chrome has no recent-order setting (spike §4); dropped by the owner (ARC-131). Chrome's Ctrl+Tab goes in strip order and stays in the active Space, because it skips collapsed groups (spike §2) |
 | 9 | Spaces | Changed | One tab group per Space (ARC-130). Logins are shared between the Spaces of a profile; separation through Chrome profiles (ARC-129, spike §1). Ctrl+1…9 are bound by the user (spike §4) |
-| 10 | Command bar | Changed | The overlay as in Firefox (spike §6); ⌘L only once the user binds it (spike §4); no new tab page (open question 5) |
+| 10 | Command bar | Changed | The overlay as in Firefox (spike §6); ⌘L only once the user binds it (spike §4); no new tab page (choice 5) |
 | 11 | Temporary tab clean-up | As in Firefox | `tabs.lastAccessed` exists since Chrome 121 (API docs); the spike did not test it (spike, requirements table): **to verify in the build** |
 | 12 | Guided setup | Changed | Chrome's own steps, above; Firefox's layout steps do not apply (spike §3, §4) |
 | 13 | Experimental features | As in Firefox | No limit found (spike, requirements table) |
@@ -263,8 +263,8 @@ The core stays shared; only adapters differ (principle 6). Chrome 158 has the `b
 
 **Core changes the spike found**, each small and each tested in both browsers:
 
-1. **Adoption moves, or reopens.** The core reopens an outside tab in the Space's container (ARC-43). A new adapter call `adopt(tabId, spaceContainerId)` does that in Firefox and groups the tab in Chrome, with no reload (spike §2: new tabs land outside every group). The core's rules for which tab is adopted stay; Chrome adopts only at a tab's creation and at start, never a tab the user took out of a group (open question 3).
-2. **A tab can change Space.** In Firefox a tab's container never changes; in Chrome a drag moves a tab to another group. The core treats a tab whose `containerId` changed as closed in its old Space and opened in its new one; a bound tab keeps its binding only within its Space (open question 3).
+1. **Adoption moves, or reopens.** The core reopens an outside tab in the Space's container (ARC-43). A new adapter call `adopt(tabId, spaceContainerId)` does that in Firefox and groups the tab in Chrome, with no reload (spike §2: new tabs land outside every group). The core's rules for which tab is adopted stay; Chrome adopts only at a tab's creation and at start, never a tab the user took out of a group (choice 3).
+2. **A tab can change Space.** In Firefox a tab's container never changes; in Chrome a drag moves a tab to another group. The core treats a tab whose `containerId` changed as closed in its old Space and opened in its new one; a bound tab keeps its binding only within its Space (choice 3).
 3. **Keys only the user can set.** `CommandAdapter` says whether keys can be set. Where they cannot (Chrome, spike §4), a settings import (ARC-112) leaves keys as they are and its report names the keys to bind on Chrome's shortcut page.
 4. **"Other bookmarks" by folder type.** `otherBookmarksId()` looks for `folderType: "other"` (spike §5). When an account copy and a local copy both exist (spike §5: "zero, one or multiple nodes of each folder type"), the one that already holds "Spaces" wins, else the account copy (`syncing: true`), so the Spaces follow the user's Chrome sync as they follow Firefox Sync.
 5. **Words per browser.** The few sentences that differ (Logins, above) come from the build's browser (WXT's `import.meta.env.BROWSER`), as the channel's words do (ARC-41).
@@ -301,7 +301,7 @@ Proposed for pm to file, in this order; each is small and ends with the gate gre
 | C10 | Keys only the user sets | The settings import in Chrome leaves keys alone and names the keys to bind |
 | C11 | Chrome's words | The New Space, Edit Space and Delete Space words of Logins, above, in the Chrome build only |
 | C12 | Guided setup for Chrome | The eight steps above, with "Bind your keys" reading `commands.getAll()`; checks Chrome's names on a stable Chrome |
-| C13 | The user's moves in the tab strip | What open questions 1 to 3 decide: a chip opened, a tab dragged between groups, a group renamed |
+| C13 | The user's moves in the tab strip | What choices 1 to 3 decide: a chip opened, a tab dragged between groups, a group renamed |
 | C14 | Command bar in Chrome | The overlay on ⌘L once bound; the popup where the page refuses the overlay; behind the same flag |
 | C15 | Chrome alpha | Each product-changing merge attaches a Chrome zip to the alpha release; the website lists it once the owner wants it shown |
 
@@ -318,9 +318,9 @@ The frames in [`chrome.html`](chrome.html) draw what is new in Chrome. Everythin
 | `new-space` | The New Space card with Chrome's nine colours and the grey line on shared logins |
 | `setup-keys` | The setup step "Bind your keys": the button to Chrome's shortcut page and the list with Done and Not set yet |
 
-## Open questions for the owner
+## Choices the owner decided
 
-Each is something a user sees that the four answers of 2026-12-11 do not settle. The build takes the recommendation unless the owner chooses otherwise.
+Each is something a user sees that the four answers of 2026-12-11 left open. The owner chose A in each on 2026-12-11 (ARC-137); the other options stay here with the reasons against them.
 
 ### 1. A click on another Space's chip in the tab strip
 
@@ -330,7 +330,7 @@ The chip expands that Space's tabs in the strip (spike §2). The panel still sho
 - **B.** The group stays open and nothing else happens until the user clicks one of its tabs; that click switches Space (ARC-107).
 - **C.** The extension collapses the group again at once.
 
-**Recommendation:** A. It keeps one rule, only the active Space's group is open, which also keeps Ctrl+Tab inside the active Space (spike §2), and it makes the chips a second Space switcher, which is how a user will read them. B leaves two groups open and Ctrl+Tab then runs through both. C fights the user's click.
+**Decided:** A, by Carsten on 2026-12-11 (ARC-137). It keeps one rule, only the active Space's group is open, which also keeps Ctrl+Tab inside the active Space (spike §2), and it makes the chips a second Space switcher, which is how a user will read them. B leaves two groups open and Ctrl+Tab then runs through both. C fights the user's click.
 
 ### 2. A group renamed or recoloured in Chrome's tab strip
 
@@ -338,14 +338,14 @@ The chip expands that Space's tabs in the strip (spike §2). The panel still sho
 - **B.** The extension sets the group back to the Space's name and colour.
 - **C.** Nothing: the group and the Space differ until the next change in the panel.
 
-**Recommendation:** A. The group's title is what the extension matches after a restart (Spaces as tab groups, above), so a Space and its group that keep one name survive restarts; B fights the user, and C breaks the match after a restart.
+**Decided:** A, by Carsten on 2026-12-11 (ARC-137). The group's title is what the extension matches after a restart (Spaces as tab groups, above), so a Space and its group that keep one name survive restarts; B fights the user, and C breaks the match after a restart.
 
 ### 3. A tab dragged out of its Space's group
 
 - **A.** Into another Space's group: it becomes that Space's tab. A temporary tab is listed there; a bound tab loses its binding, its pinned entry stays in its own Space and shows as closed, and the tab is a temporary tab of the new Space. Out of every group: the tab is outside every Space and not listed, and the extension does not move it back.
 - **B.** The extension moves the tab back into its Space's group.
 
-**Recommendation:** A. The user moved the tab on purpose; no bookmark is touched (principle 1), and adoption never undoes the user's move (core change 1).
+**Decided:** A, by Carsten on 2026-12-11 (ARC-137). The user moved the tab on purpose; no bookmark is touched (principle 1), and adoption never undoes the user's move (core change 1).
 
 ### 4. The two free places for suggested keys
 
@@ -355,7 +355,7 @@ The spike saw Chrome assign only Ctrl+Shift+Y and Alt+Shift+Y (spike §4); this 
 - **B.** Suggest Ctrl+Shift+L for the command bar, as in Firefox (ARC-82), though Chrome left it empty on Linux; it may be assigned on macOS or Windows (**to verify in the build**).
 - **C.** Suggest two Space keys on keys Chrome may leave free, such as Alt+Shift+1 and Alt+Shift+2 (**to verify in the build**); they differ from Firefox's Space keys.
 
-**Recommendation:** A. A suggested key Chrome leaves empty helps nobody, and Space keys that differ from Firefox's confuse users of both browsers. The setup step makes binding the rest one page away.
+**Decided:** A, by Carsten on 2026-12-11 (ARC-137). A suggested key Chrome leaves empty helps nobody, and Space keys that differ from Firefox's confuse users of both browsers. The setup step makes binding the rest one page away.
 
 ### 5. ⌘T: Chrome's new tab page or the extension's
 
@@ -364,7 +364,7 @@ In Firefox, ⌘T opens the extension's new tab page, which is the command bar wh
 - **A.** No new tab page of the extension's in Chrome: ⌘T opens Chrome's own new tab page, which joins the active Space (Spaces as tab groups, above). The command bar opens on ⌘L once bound.
 - **B.** The extension's new tab page, as in Firefox, for every Chrome user, with the warning at install and the address bar keeping the keyboard.
 
-**Recommendation:** A. It asks for nothing at install, keeps Chrome's page and search as the user knows them, and the command bar, a Could and experimental, stays reachable on ⌘L.
+**Decided:** A, by Carsten on 2026-12-11 (ARC-137). It asks for nothing at install, keeps Chrome's page and search as the user knows them, and the command bar, a Could and experimental, stays reachable on ⌘L.
 
 ### 6. The Space dots' colours
 
@@ -373,4 +373,4 @@ Chrome's group colours are close to Firefox's container colours but not the same
 - **A.** The panel draws each Space's dot in its group's Chrome colour, so the dot and the chip match.
 - **B.** The panel keeps Firefox's container colours in both browsers.
 
-**Recommendation:** A. In Chrome the user sees the chips and the dots side by side; they should match.
+**Decided:** A, by Carsten on 2026-12-11 (ARC-137). In Chrome the user sees the chips and the dots side by side; they should match.

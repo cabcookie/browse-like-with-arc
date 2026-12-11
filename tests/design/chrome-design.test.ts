@@ -76,14 +76,18 @@ describe("docs/design/chrome.md", () => {
     expect(suggested.length).toBeLessThanOrEqual(4);
   });
 
-  it("gives each open question for the owner options and a recommendation", () => {
-    const questions = section("Open questions for the owner").split(/^### /m).slice(1);
-    expect(questions.length).toBeGreaterThan(0);
+  it("states the owner's choice in each question the owner decided (ARC-137), with its options", () => {
+    const questions = section("Choices the owner decided").split(/^### /m).slice(1);
+    expect(questions).toHaveLength(6);
     for (const question of questions) {
       expect(question).toMatch(/^- \*\*A[.:]/m);
       expect(question).toMatch(/^- \*\*B[.:]/m);
-      expect(question).toMatch(/\*\*Recommendation:\*\*/);
+      expect(question).toMatch(/\*\*Decided:\*\* A, by Carsten on 2026-12-11 \(ARC-137\)\. \S/);
     }
+  });
+
+  it("leaves no question open", () => {
+    expect(design()).not.toMatch(/open question|Recommendation/i);
   });
 
   it("marks what the spike did not check as to verify in the build", () => {
