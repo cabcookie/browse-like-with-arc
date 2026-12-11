@@ -100,6 +100,9 @@ describe.each(Object.keys(FIELDS))("while %s has the keyboard", (kind) => {
     await firefox.pressKey("Alt+Shift+C");
 
     await expect.poll(() => sidebar.evaluate("window.reports")).toEqual([{ type: "linkCopied", url }]);
+    // The script cancelled the key, so Firefox fires no command as well: the copy runs once.
+    await new Promise((done) => setTimeout(done, 500));
+    expect(await sidebar.evaluate("window.reports")).toEqual([{ type: "linkCopied", url }]);
     expect(await clipboard()).toBe(url);
     expect(await typed(page)).toBe("");
     await page.close();
