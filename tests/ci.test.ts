@@ -75,6 +75,13 @@ describe("the Firefox tests in CI (ARC-3)", () => {
     installs(job("gates"), "FIREFOX_RELEASE");
   });
 
+  it("installs the pinned Playwright's Chromium for the Chrome tests in the gate, before the gate runs (ARC-138)", () => {
+    const gates = job("gates");
+    const install = gates.search(/^ {8}run: pnpm exec playwright install --with-deps chromium$/m);
+    expect(install).toBeGreaterThan(-1);
+    expect(install).toBeLessThan(gates.search(/run: pnpm gates$/m));
+  });
+
   it("runs the Firefox tests against the pinned Firefox ESR 140 in a job of its own", () => {
     const esr = job("firefox-esr");
     installs(esr, "FIREFOX_ESR");
