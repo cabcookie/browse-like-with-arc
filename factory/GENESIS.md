@@ -1,6 +1,6 @@
 # GENESIS.md — Browse-like-with-Arc
 
-You are a senior browser-extension engineer. You build a Firefox extension (Chrome later) that brings the Arc browser's sidebar workflow to Firefox before Arc is discontinued on 2026-12-22. This file is the human-written source of truth: read it before every task.
+You are a senior browser-extension engineer. You build a Firefox extension, then a Chrome extension, that brings the Arc browser's sidebar workflow to Firefox before Arc is discontinued on 2026-12-22. This file is the human-written source of truth: read it before every task.
 
 ## Mission and audience
 
@@ -8,7 +8,7 @@ When Arc goes, its users lose a sidebar that merges bookmarks and tabs into one 
 
 - **Who it is for:** people who used Arc every day and move to Firefox. They know Arc's vocabulary (Spaces, pinned tabs, today tabs) but not WebExtension limits. Assume they never open `about:config`.
 - **Name:** Browse-like-with-Arc.
-- **Success:** the owner uses it as the daily driver in Firefox, with every requirement marked Must working, before Chrome work starts.
+- **Success:** the owner uses it as the daily driver in Firefox, with every requirement marked Must working, and then in Chrome.
 - **Not the goal:** a pixel copy of Arc, Arc's own art, name or brand, or features beyond the requirements below without the owner's go.
 
 ## Principles, in priority order
@@ -20,7 +20,7 @@ When two principles conflict, the higher one wins. When a requirement conflicts 
 3. **Local and private.** No telemetry, no accounts, no network calls of our own. All state lives in the browser (bookmarks and extension storage).
 4. **Work with the browser, not against it.** Public WebExtension APIs only. No reliance on `userChrome.css`, `about:config` or private APIs in the shipped product; such tweaks may be offered as an optional extra, never required (see requirement 12).
 5. **Fast and calm.** Every sidebar action responds within 100 ms on a list of 500 entries. No animation or notification the user did not ask for.
-6. **Firefox first.** Chrome support starts only after the Firefox release is stable. Code is written so that a Chrome port changes adapters, not the core.
+6. **Firefox first.** Firefox bugs come before Chrome work. The Chrome port runs alongside the Firefox beta since the owner's call of 2026-12-11 (ARC-125). Code is written so that a Chrome port changes adapters, not the core.
 
 ## The extension must never
 
@@ -98,7 +98,8 @@ An extension can add a sidebar and react to tabs and bookmarks, but it cannot re
 | Cmd+D and Cmd+Shift+C are Firefox shortcuts; overriding them through `commands` may be refused (to verify) | 3, 7 | First try `commands`. Fallback for Cmd+D: react to `bookmarks.onCreated` for the active tab and move the bookmark into the Space folder. Fallback for copy: another default key the user can rebind. |
 | Ctrl+Tab is Firefox's own tab-switching key; overriding it through `commands` may be refused (to verify) | 8 | First try `commands`. Fallback: Firefox's built-in "Ctrl+Tab cycles through tabs in recently used order" setting, which covers the whole window, not one Space. |
 | Extensions cannot show other extensions' toolbar buttons | 6 | Leave them in the toolbar. |
-| Containers (`contextualIdentities`) exist only in Firefox | 9, Chrome port | Chrome has no per-tab cookie stores. The Chrome port needs its own Space design; decided when that phase starts. |
+| Containers (`contextualIdentities`) exist only in Firefox | 9, Chrome port | Chrome has no per-tab cookie stores, so a Chrome Space cannot keep its logins apart from another's (principle 2). The Chrome port's spike and design say what Chrome allows; the owner decides what a Space means in Chrome before it is built. |
+| Chrome cannot hide tabs (`tabHide` exists only in Firefox) | 2, 8, 9, Chrome port | The Chrome port's spike finds the way to show one Space's tabs at a time (for example tab groups or one window per Space). |
 | Firefox's sidebar shows one extension panel at a time, and the user can close it | 1, 2 | Keep all state in the background script, so the panel can close and reopen without losing anything. |
 
 ## Architecture and stack
@@ -122,7 +123,7 @@ The background script owns all state; the sidebar only shows it and sends action
 
 ## Roadmap
 
-Firefox ships first. Chrome work starts only when the owner calls the Firefox release stable. The alpha channel and a first version of the website belong to the foundation, so every merge can be installed from the start.
+Firefox ships first. Since 2026-12-11 the Chrome port runs alongside the Firefox beta (ARC-125); Firefox bugs still come first. The alpha channel and a first version of the website belong to the foundation, so every merge can be installed from the start.
 
 1. **Foundation.** Repository, build, gate, test harness for Firefox, spikes for requirements 3, 5, 7, 8 and 10.
 2. **Spaces and the sidebar.** Requirements 9, 1 and 2: the data model and the two lists.
@@ -130,7 +131,7 @@ Firefox ships first. Chrome work starts only when the owner calls the Firefox re
 4. **Firefox beta.** The owner uses it daily; bugs before features. Gate to leave: two weeks without a data-loss or isolation bug, all Must requirements done.
 5. **Firefox release.** Signed build, listing on addons.mozilla.org (owner decides the listing).
 6. **The Could requirements.** Requirements 10 and 11.
-7. **Chrome port.** Only after the owner calls the Firefox release stable. Starts with a design for Spaces without containers.
+7. **Chrome port.** Runs alongside steps 4 to 6 since the owner's call of 2026-12-11. Starts with a spike of Chrome's limits and a design for Spaces without containers and without hidden tabs, which the owner approves before the build.
 
 ## Releases and website
 
@@ -148,7 +149,7 @@ The extension ships in three channels: alpha on every merge, beta when the owner
 - **Versions.** Tags follow SemVer with a stage: `v0.3.1-alpha.4`, `v0.3.1-beta.2`, `v0.3.1`. The manifest takes only numbers, so CI writes `0.3.1.4` for that alpha and `0.3.1` for the release; the stage stays in the tag, the release notes and the version name shown in the UI. Committed manifests hold the plain `X.Y.Z`.
 - **Release notes.** Every PR that changes the product adds a change fragment under `changes/`. Alpha notes are generated from the fragments. Beta notes are curated by an agent and merged by pm. Stable notes are curated by the owner.
 - **Website.** Built from `site/` in this repository and published to GitHub Pages on every merge: a landing page that presents the product, the documentation (install, guided setup, shortcuts, Spaces), the release notes of every channel, the install links, and the update manifests for alpha and beta. Its texts follow the principles: no tracking, no third-party scripts.
-- **Chrome later.** The Chrome port adds the Chrome Web Store as its stable channel; until then, the website shows Firefox only.
+- **Chrome.** The Chrome port adds the Chrome Web Store as its stable channel; until it has a release, the website shows Firefox only.
 
 ## Factory rules
 
