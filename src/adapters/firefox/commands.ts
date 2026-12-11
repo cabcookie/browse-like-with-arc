@@ -2,6 +2,7 @@
 // them in Manage Extension Shortcuts (ARC-114).
 
 import type { CommandAdapter, CommandShortcut } from "../../core/adapter";
+import { isPageCommandMessage } from "../../core/page-keys";
 import { firefox } from "./firefox";
 
 /** A manifest command's suggested keys, by platform. */
@@ -23,6 +24,20 @@ export class FirefoxCommands implements CommandAdapter {
         console.error(`Browse-like-with-Arc: the command ${name} failed`, error);
       });
     });
+  }
+
+  /** Hears the script in a web page that took a command's key there (ARC-123). */
+  onPageCommand(listener: (name: string, tabId: number) => Promise<void> | void): void {
+    firefox.runtime.onMessage.addListener((message, sender) => {
+      if (!isPageCommandMessage(message)) return undefined;
+      const id = sender.tab?.id;
+      if (id === undefined) return Promise.resolve();
+      return Promise.resolve(listener(message.command, id)).then(() => undefined);
+    });
+  }
+
+  onShortcutChange(listener: () => void): void {
+    firefox.commands.onChanged.addListener(() => listener());
   }
 
   async shortcuts(): Promise<CommandShortcut[]> {
