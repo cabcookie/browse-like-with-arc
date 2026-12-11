@@ -1,0 +1,6 @@
+# 2026-12-11 · ARC-137 · The Chrome port is built as docs/design/chrome.md designs it, with choice A in each of its six questions
+
+- Decided by: Carsten, 2026-12-11 ("Option A", ARC-137)
+- Why: the design turns the four Chrome answers (ARC-129 to ARC-132) into a plan for the build. Its six choices: (1) a click on another Space's chip switches to that Space; (2) a group renamed or recoloured in Chrome's tab strip renames or recolours its Space; (3) a tab dragged into another Space's group becomes that Space's tab, and the extension never moves it back; (4) the manifest suggests only the two keys Chrome assigned, Ctrl+Shift+Y for the side panel and Alt+Shift+Y for copy URL; (5) no new tab page of the extension's in Chrome, ⌘T is Chrome's own and joins the active Space; (6) a Space's dot takes its group's Chrome colour.
+- Instead of: (1) leaving the group open until a tab in it is clicked, or collapsing it again; (2) setting the group back, or ignoring the change; (3) moving the tab back into its Space's group; (4) suggesting Ctrl+Shift+L for the command bar, or two Space keys on other keys; (5) the extension's new tab page for every Chrome user; (6) Firefox's container colours in both browsers.
+- Topics: chrome, design

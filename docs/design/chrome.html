@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chrome design: frames</title>
+<style>
+  /* The panel's own colours, as in sidebar.html; Chrome gives an extension
+     page the theme's colour scheme through prefers-color-scheme. */
+  :root {
+    color-scheme: light dark;
+    --panel-width: 360px;
+    --window-width: 760px;
+    --setup-width: 664px;
+    --bg: #f9f9fb;
+    --surface: #ffffff;
+    --text: #15141a;
+    --text-muted: #5b5b66;
+    --text-closed: #80808e;
+    --line: #e0e0e6;
+    --field: #f0f0f4;
+    --selected: #dcdce4;
+    --accent: #0061e0;
+    --accent-text: #ffffff;
+    --danger: #c50042;
+    --danger-text: #ffffff;
+    --scrim: rgb(21 20 26 / 0.28);
+    --shadow: 0 4px 16px rgb(21 20 26 / 0.18);
+    --page-bg: #eeeef2;
+    --strip: #dee1e6;
+    --toolbar: #ffffff;
+    --page: #ffffff;
+    /* Chrome's nine tab group colours. */
+    --g-grey: #5f6368;
+    --g-blue: #1a73e8;
+    --g-red: #d93025;
+    --g-yellow: #f9ab00;
+    --g-green: #1e8e3e;
+    --g-pink: #d01884;
+    --g-purple: #a142f4;
+    --g-cyan: #007b83;
+    --g-orange: #fa903e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1b22;
+      --surface: #2b2a33;
+      --text: #fbfbfe;
+      --text-muted: #bfbfc9;
+      --text-closed: #8f8f9d;
+      --line: #3a3944;
+      --field: #2b2a33;
+      --selected: #42414d;
+      --accent: #00ddff;
+      --accent-text: #1c1b22;
+      --danger: #ff848b;
+      --danger-text: #1c1b22;
+      --scrim: rgb(0 0 0 / 0.45);
+      --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+      --page-bg: #15141a;
+      --strip: #202124;
+      --toolbar: #35363a;
+      --page: #26252c;
+      --g-grey: #dadce0;
+      --g-blue: #8ab4f8;
+      --g-red: #f28b82;
+      --g-yellow: #fdd663;
+      --g-green: #81c995;
+      --g-pink: #ff8bcb;
+      --g-purple: #d7aefb;
+      --g-cyan: #78d9ec;
+      --g-orange: #fcad70;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: var(--page-bg);
+    color: var(--text);
+    font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .intro { max-width: 640px; margin: 0 0 16px; }
+  .intro h1 { font-size: 18px; margin: 0 0 6px; }
+  .intro p { margin: 0 0 6px; color: var(--text-muted); }
+  .gallery { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  figure { margin: 0; max-width: 100%; }
+  figcaption { margin-top: 8px; color: var(--text-muted); max-width: var(--window-width); }
+  figcaption b { color: var(--text); }
+
+  /* Chrome's window, drawn simply: the tab strip, the toolbar, the page. */
+  .window {
+    width: var(--window-width);
+    max-width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--page);
+  }
+  .strip { display: flex; gap: 4px; align-items: center; padding: 6px 8px 0; background: var(--strip); min-height: 36px; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 6px;
+    max-width: 140px; padding: 6px 10px; border-radius: 8px 8px 0 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tab.active { background: var(--toolbar); }
+  .tab .fav { width: 12px; height: 12px; border-radius: 3px; background: var(--text-closed); flex: none; }
+  .group { display: inline-flex; align-items: center; gap: 2px; border-bottom: 2px solid var(--c); padding-bottom: 0; }
+  .chip {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px;
+    background: var(--c); color: #ffffff; font-weight: 600; font-size: 12px;
+  }
+  @media (prefers-color-scheme: dark) { .chip { color: #202124; } }
+  .chip.collapsed { border-bottom: 0; }
+  .toolbar { display: flex; gap: 8px; align-items: center; padding: 6px 8px; background: var(--toolbar); border-bottom: 1px solid var(--line); }
+  .omnibox { flex: 1; padding: 5px 12px; border-radius: 14px; background: var(--field); color: var(--text-muted); }
+  .tool { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; color: var(--text-muted); }
+  .tool.pressed { background: var(--selected); color: var(--accent); }
+  .body { display: flex; height: 420px; }
+  .content { flex: 1; padding: 16px; color: var(--text-muted); }
+  .note { color: var(--text-muted); font-style: italic; }
+
+  /* The side panel: the sidebar of sidebar.html, at Chrome's width. */
+  .panel {
+    position: relative;
+    width: var(--panel-width);
+    flex: none;
+    display: flex; flex-direction: column;
+    background: var(--bg);
+    border-inline-start: 1px solid var(--line);
+  }
+  .panel.alone { height: 520px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .panel-title { display: flex; justify-content: space-between; padding: 6px 10px; color: var(--text-muted); border-bottom: 1px solid var(--line); }
+  .header { display: flex; gap: 4px; align-items: center; padding: 8px; }
+  .address { flex: 1; padding: 5px 8px; border-radius: 6px; background: var(--field); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .space-name { padding: 4px 12px; font-weight: 600; }
+  ul.rows { list-style: none; margin: 0; padding: 0 6px; }
+  ul.rows li { display: flex; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 6px; }
+  ul.rows li.current { background: var(--selected); }
+  ul.rows li.closed { color: var(--text-closed); }
+  .dot-open { width: 5px; height: 5px; border-radius: 50%; background: var(--text-muted); }
+  hr.split { border: 0; border-top: 1px solid var(--line); margin: 6px 12px; }
+  .spaces { margin-top: auto; display: flex; gap: 10px; align-items: center; justify-content: center; padding: 10px; border-top: 1px solid var(--line); }
+  .space-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+  .space-dot.active { outline: 2px solid var(--c); outline-offset: 2px; }
+
+  /* Cards over the panel, as the confirmations of sidebar.html. */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); display: flex; align-items: flex-start; justify-content: center; padding-top: 80px; }
+  .card { width: calc(var(--panel-width) - 32px); background: var(--surface); border-radius: 8px; box-shadow: var(--shadow); padding: 14px; }
+  .card h2 { font-size: 14px; margin: 0 0 8px; }
+  .card p { margin: 0 0 8px; }
+  .card p.lost { color: var(--danger); }
+  .card p.grey { color: var(--text-muted); }
+  .card label { display: block; margin: 0 0 4px; font-weight: 600; }
+  .field { padding: 5px 8px; border-radius: 6px; background: var(--field); margin: 0 0 10px; }
+  .swatches { display: flex; gap: 8px; margin: 0 0 10px; }
+  .swatches span { width: 18px; height: 18px; border-radius: 50%; background: var(--c); }
+  .swatches span.chosen { outline: 2px solid var(--c); outline-offset: 2px; }
+  .buttons { display: flex; gap: 8px; justify-content: flex-end; }
+  .btn { padding: 5px 12px; border-radius: 6px; background: var(--field); }
+  .btn.danger { background: var(--danger); color: var(--danger-text); }
+  .btn.main { background: var(--accent); color: var(--accent-text); }
+
+  /* The setup page. */
+  .setup { width: var(--setup-width); max-width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+  .setup h1 { font-size: 18px; margin: 0 0 6px; }
+  .setup h2 { font-size: 15px; margin: 12px 0 6px; }
+  .setup p { margin: 0 0 8px; }
+  .setup .grey { color: var(--text-muted); }
+  .setup table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+  .setup td { padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  .setup .done { color: var(--g-green); }
+  .setup .todo { color: var(--text-muted); }
+  kbd { font: inherit; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="intro" data-annotation>
+  <h1>Chrome design: frames</h1>
+  <p>What is new in Chrome (ARC-136, docs/design/chrome.md). Everything else in the panel looks as sidebar.html draws it, at Chrome's side panel width, 360 px. Chrome's own window is drawn simply; it is Chrome's, not the extension's.</p>
+</div>
+
+<div class="gallery">
+
+<figure>
+  <div class="window" data-state="tab-strip-groups">
+    <div class="strip">
+      <span class="group" style="--c: var(--g-blue)">
+        <span class="chip" data-sample>Work</span>
+        <span class="tab"><span class="fav"></span><span data-sample>Team board</span></span>
+        <span class="tab active"><span class="fav"></span><span data-sample>Quarterly plan</span></span>
+        <span class="tab"><span class="fav"></span><span data-sample>Inbox</span></span>
+      </span>
+      <span class="chip collapsed" style="--c: var(--g-green)" data-sample>Personal</span>
+      <span class="chip collapsed" style="--c: var(--g-purple)" data-sample>Reading</span>
+      <span class="tab"><span class="fav"></span><span data-sample>New Tab</span></span>
+    </div>
+    <div class="toolbar"><span class="omnibox" data-sample>example.com/plan</span><span class="tool">⧉</span></div>
+    <div class="body" style="height: 120px"><div class="content"><span class="note" data-annotation>The last tab, opened with ⌘T outside every group, moves into “Work” at once. The collapsed chips are the other Spaces; Ctrl+Tab skips them.</span></div></div>
+  </div>
+  <figcaption><b>tab-strip-groups.</b> The active Space's group open, the other Spaces collapsed to chips in their colours.</figcaption>
+</figure>
+
+<figure>
+  <div class="window" data-state="side-panel">
+    <div class="strip">
+      <span class="group" style="--c: var(--g-blue)">
+        <span class="chip" data-sample>Work</span>
+        <span class="tab active"><span class="fav"></span><span data-sample>Quarterly plan</span></span>
+        <span class="tab"><span class="fav"></span><span data-sample>Inbox</span></span>
+      </span>
+      <span class="chip collapsed" style="--c: var(--g-green)" data-sample>Personal</span>
+      <span class="chip collapsed" style="--c: var(--g-purple)" data-sample>Reading</span>
+    </div>
+    <div class="toolbar"><span class="omnibox" data-sample>example.com/plan</span><span class="tool pressed" title="Browse-like-with-Arc">⧉</span></div>
+    <div class="body">
+      <div class="content"><span class="note" data-annotation>The page.</span></div>
+      <div class="panel">
+        <div class="panel-title"><span>Browse-like-with-Arc</span><span aria-label="Close">×</span></div>
+        <div class="header"><span class="address" data-sample>example.com/plan</span><span class="tool" title="Copy link">⧉</span><span class="tool" title="Reload">↻</span></div>
+        <div class="space-name" data-sample>Work</div>
+        <ul class="rows" aria-label="Pinned tabs">
+          <li class="current"><span class="fav"></span><span data-sample>Quarterly plan</span><span class="dot-open"></span></li>
+          <li><span class="fav"></span><span data-sample>Inbox</span><span class="dot-open"></span></li>
+          <li class="closed"><span class="fav"></span><span data-sample>Team wiki</span></li>
+        </ul>
+        <hr class="split">
+        <ul class="rows" aria-label="Temporary tabs">
+          <li class="closed">+ New tab</li>
+        </ul>
+        <div class="spaces" aria-label="Spaces">
+          <span class="space-dot active" style="--c: var(--g-blue)" title="Work"></span>
+          <span class="space-dot" style="--c: var(--g-green)" title="Personal"></span>
+          <span class="space-dot" style="--c: var(--g-purple)" title="Reading"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <figcaption><b>side-panel.</b> The sidebar as Chrome's side panel, 360 px, on the right; the Space dots take their groups' colours.</figcaption>
+</figure>
+
+<figure>
+  <div class="window" data-state="second-window">
+    <div class="strip">
+      <span class="group" style="--c: var(--g-blue)">
+        <span class="chip" data-sample>Work</span>
+        <span class="tab active"><span class="fav"></span><span data-sample>Report draft</span></span>
+      </span>
+      <span class="chip collapsed" style="--c: var(--g-green)" data-sample>Personal</span>
+    </div>
+    <div class="toolbar"><span class="omnibox" data-sample>example.com/report</span><span class="tool" title="Browse-like-with-Arc">⧉</span></div>
+    <div class="body" style="height: 160px"><div class="content"><span class="note" data-annotation>A second window has no panel until the user presses ⌘⇧Y or clicks the extension's button there. Its groups follow the same active Space.</span></div></div>
+  </div>
+  <figcaption><b>second-window.</b> A new window: no panel yet, the button that opens it.</figcaption>
+</figure>
+
+<figure>
+  <div class="panel alone" data-state="confirm-delete-space">
+    <div class="header"><span class="address" data-sample>example.com/plan</span></div>
+    <div class="space-name" data-sample>Reading</div>
+    <div class="scrim">
+      <div class="card" role="dialog">
+        <h2>Delete the Space “<var data-name="space">Reading</var>”?</h2>
+        <p>Its tabs close.</p>
+        <p class="lost">Its <var data-name="count">4</var> pinned tabs are deleted with it. You cannot undo this.</p>
+        <div class="buttons"><span class="btn">Cancel</span><span class="btn danger">Delete Space</span></div>
+      </div>
+    </div>
+  </div>
+  <figcaption><b>confirm-delete-space.</b> Deleting a Space in Chrome: no login goes with it.</figcaption>
+</figure>
+
+<figure>
+  <div class="panel alone" data-state="new-space">
+    <div class="header"><span class="address" data-sample>example.com/plan</span></div>
+    <div class="scrim">
+      <div class="card" role="dialog">
+        <h2>New Space</h2>
+        <label>Name</label>
+        <div class="field" data-sample>Travel</div>
+        <label>Colour</label>
+        <div class="swatches">
+          <span class="chosen" style="--c: var(--g-blue)" title="Blue"></span>
+          <span style="--c: var(--g-cyan)" title="Cyan"></span>
+          <span style="--c: var(--g-green)" title="Green"></span>
+          <span style="--c: var(--g-yellow)" title="Yellow"></span>
+          <span style="--c: var(--g-orange)" title="Orange"></span>
+          <span style="--c: var(--g-red)" title="Red"></span>
+          <span style="--c: var(--g-pink)" title="Pink"></span>
+          <span style="--c: var(--g-purple)" title="Purple"></span>
+          <span style="--c: var(--g-grey)" title="Grey"></span>
+        </div>
+        <p class="grey">Spaces in Chrome share your logins. To keep logins apart, use a separate Chrome profile.</p>
+        <div class="buttons"><span class="btn">Cancel</span><span class="btn main">Create Space</span></div>
+      </div>
+    </div>
+  </div>
+  <figcaption><b>new-space.</b> The New Space card with Chrome's nine group colours and the line on shared logins.</figcaption>
+</figure>
+
+<figure>
+  <div class="setup" data-state="setup-keys">
+    <h1>Set up Chrome for Browse-like-with-Arc</h1>
+    <p class="grey">A few of Chrome's own settings give it Arc's layout. This page changes none of them: you make each change yourself, and you can skip any step.</p>
+    <p class="grey">Step 4 of 7</p>
+    <h2>Bind your keys</h2>
+    <p>Chrome lets an extension suggest only a few keys. Give the others their keys on Chrome's shortcut page.</p>
+    <p><span class="btn main">Open Chrome's shortcut page</span></p>
+    <p class="grey">On the page, find Browse-like-with-Arc. Click the pencil next to each command below and press its keys.</p>
+    <table>
+      <tr><td>Switch to Space 1</td><td><kbd>⌃1</kbd></td><td class="done">Done</td></tr>
+      <tr><td>Switch to Space 2</td><td><kbd>⌃2</kbd></td><td class="todo">Not set yet</td></tr>
+      <tr><td data-annotation>… Spaces 3 to 9</td><td><kbd>⌃3</kbd> … <kbd>⌃9</kbd></td><td class="todo">Not set yet</td></tr>
+    </table>
+    <p class="grey">A key you give a command here replaces what Chrome does with it.</p>
+    <div class="buttons"><span class="btn">Skip setup</span><span class="btn main">Next</span></div>
+  </div>
+  <figcaption><b>setup-keys.</b> The setup step “Bind your keys” on macOS, stable channel: the button to Chrome's shortcut page and what is left to bind.</figcaption>
+</figure>
+
+</div>
+</body>
+</html>
