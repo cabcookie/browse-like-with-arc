@@ -16,7 +16,7 @@ When Arc goes, its users lose a sidebar that merges bookmarks and tabs into one 
 When two principles conflict, the higher one wins. When a requirement conflicts with a principle, follow the principle and flag the conflict to pm.
 
 1. **Never lose the user's data.** Bookmarks, folders and Space contents belong to the user. The extension never deletes or rewrites a bookmark the user did not ask it to change. Closing a tab never removes a pinned entry.
-2. **Spaces are isolated.** A Space's cookies, storage and logins never reach another Space. A bug that leaks between Spaces is treated as a security bug.
+2. **Spaces are isolated.** A Space's cookies, storage and logins never reach another Space. A bug that leaks between Spaces is treated as a security bug. In Chrome, which has no containers, the Spaces of one Chrome profile share logins, and the isolated unit is the Chrome profile: a user who needs logins kept apart uses one Chrome profile per area of life (the owner's call of 2026-12-11, ARC-129).
 3. **Local and private.** No telemetry, no accounts, no network calls of our own. All state lives in the browser (bookmarks and extension storage).
 4. **Work with the browser, not against it.** Public WebExtension APIs only. No reliance on `userChrome.css`, `about:config` or private APIs in the shipped product; such tweaks may be offered as an optional extra, never required (see requirement 12).
 5. **Fast and calm.** Every sidebar action responds within 100 ms on a list of 500 entries. No animation or notification the user did not ask for.
@@ -46,7 +46,7 @@ Use these words in code, tickets and docs, and no others for the same thing.
 
 | Term | Meaning |
 | --- | --- |
-| Space | A named, isolated workspace. Owns one Firefox container (its cookie store) and one bookmark folder. |
+| Space | A named, isolated workspace. Owns one Firefox container (its cookie store) and one bookmark folder. In Chrome it owns one tab group and one bookmark folder, and shares logins with the other Spaces of its Chrome profile. |
 | Pinned entry | A bookmark inside the Space's folder, shown in the upper part of the sidebar. Survives closing its tab. Never a native pinned tab. |
 | Bound tab | The one tab that belongs to a pinned entry while it is open. Opening the entry again focuses this tab instead of opening a second one. |
 | Temporary tab | A tab with no pinned entry, shown below the pinned entries. Closing it removes it from the sidebar. |
@@ -98,8 +98,10 @@ An extension can add a sidebar and react to tabs and bookmarks, but it cannot re
 | Cmd+D and Cmd+Shift+C are Firefox shortcuts; overriding them through `commands` may be refused (to verify) | 3, 7 | First try `commands`. Fallback for Cmd+D: react to `bookmarks.onCreated` for the active tab and move the bookmark into the Space folder. Fallback for copy: another default key the user can rebind. |
 | Ctrl+Tab is Firefox's own tab-switching key; overriding it through `commands` may be refused (to verify) | 8 | First try `commands`. Fallback: Firefox's built-in "Ctrl+Tab cycles through tabs in recently used order" setting, which covers the whole window, not one Space. |
 | Extensions cannot show other extensions' toolbar buttons | 6 | Leave them in the toolbar. |
-| Containers (`contextualIdentities`) exist only in Firefox | 9, Chrome port | Chrome has no per-tab cookie stores, so a Chrome Space cannot keep its logins apart from another's (principle 2). The Chrome port's spike and design say what Chrome allows; the owner decides what a Space means in Chrome before it is built. |
-| Chrome cannot hide tabs (`tabHide` exists only in Firefox) | 2, 8, 9, Chrome port | The Chrome port's spike finds the way to show one Space's tabs at a time (for example tab groups or one window per Space). |
+| Containers (`contextualIdentities`) exist only in Firefox | 9, Chrome port | Chrome has no per-tab cookie stores and no extension API for profiles (`docs/spikes/chrome.md`). The owner decided on 2026-12-11 (ARC-129): in Chrome the Spaces of one profile share logins; separation comes from one Chrome profile per area of life, which the setup page explains. Requirement 9's isolation holds in Chrome only between profiles. |
+| Chrome cannot hide tabs (`tabHide` exists only in Firefox) | 2, 8, 9, Chrome port | The owner decided on 2026-12-11 (ARC-130): in Chrome each Space is one tab group, and the other Spaces' groups stay collapsed. Their names show as chips in the tab strip. |
+| Chrome loads at most four suggested keys, assigns none it uses itself, and lets no extension take Ctrl+Tab | 3, 7, 8, 9, 10, Chrome port | The owner decided on 2026-12-11 (ARC-131): the Chrome manifest suggests at most four keys Chrome leaves free, one of them opening the side panel; a setup step sends the user to `chrome://extensions/shortcuts` to bind the rest. Requirement 8's recent order is dropped in Chrome; Chrome's own Ctrl+Tab stays within the Space's group. |
+| Chrome's sidebar is the side panel; its background is a service worker that cannot write the clipboard | 1, 7, 12, Chrome port | The owner approved on 2026-12-11 (ARC-132) the Chrome-only permissions `sidePanel`, `tabGroups`, `offscreen` and `favicon`. |
 | Firefox's sidebar shows one extension panel at a time, and the user can close it | 1, 2 | Keep all state in the background script, so the panel can close and reopen without losing anything. |
 
 ## Architecture and stack

@@ -210,6 +210,13 @@ export interface CommandShortcut {
 export interface CommandAdapter {
   /** Registers a listener for every command whose key the user pressed, by the command's name. */
   onCommand(listener: (name: string) => Promise<void> | void): void;
+  /**
+   * Registers a listener for every command whose key the script in a web page
+   * took (ARC-123), by the command's name, with the page's tab.
+   */
+  onPageCommand(listener: (name: string, tabId: number) => Promise<void> | void): void;
+  /** Registers a listener for every change of a command's key. */
+  onShortcutChange(listener: () => void): void;
   /** Every command with its key now (ARC-114). */
   shortcuts(): Promise<CommandShortcut[]>;
   /** Sets a command's key; the empty key removes it. */
