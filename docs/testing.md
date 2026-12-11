@@ -1,12 +1,13 @@
 # Testing
 
-The repository has three kinds of tests.
+The repository has four kinds of tests.
 
 - **Unit tests** (`pnpm test`) run in Node with Vitest. They cover the core in `src/core/`, which never touches the browser, and the repository's own checks. They are fast and need no Firefox.
 - **Component tests** (`tests/sidebar/`, also run by `pnpm test`) mount the sidebar panel's Svelte components in a [happy-dom](https://github.com/capricorn86/happy-dom) page, with a fake channel (`tests/sidebar/fake-channel.ts`) that plays the core: the test sends the panel a state, clicks, and reads what the panel sent back. A component test file starts with the comment `// @vitest-environment happy-dom`.
 - **Firefox tests** (`pnpm test:firefox`) run the built extension in a real, headless Firefox. Write one when the behaviour depends on the browser: tabs, bookmarks, containers, the sidebar page, messages between the sidebar and the background script.
+- **Chrome tests** (`pnpm test:chrome`) run an extension in Chrome, through Playwright. See "Running the Chrome tests" below.
 
-Both run in `pnpm gates`, and so in CI on every pull request.
+The unit, component and Firefox tests run in `pnpm gates`, and so in CI on every pull request. The Chrome tests run in CI on every pull request in a job of their own, `chrome`.
 
 ## Running the Firefox tests
 
@@ -100,3 +101,39 @@ The harness talks to Firefox over WebDriver BiDi with the small client in `tests
 Recent Firefox releases refuse WebDriver navigation to `moz-extension://` pages unless the remote agent has system access, so the harness starts Firefox with `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`. Only the test Firefox gets it. The same access lets `pressKey()` reach the browser window. WebDriver BiDi's own key input reaches only the page and never fires the browser's shortcuts, and BiDi reaches the browser window itself only from Firefox 141 on. So `tests/firefox/keys.ts` opens Firefox's settings page (`about:preferences`, which runs with the browser's privileges) in a background tab, and presses the keys from there through Firefox's test input processor.
 
 When a feature needs more from the browser, such as a click with a modifier key or a second window, add a call to the harness instead of sending BiDi commands from a test, and list it in the table above.
+
+## Running the Chrome tests
+
+```sh
+pnpm test:chrome
+```
+
+The command runs every `tests/chrome/**/*.chrome.test.ts` file with `vitest.chrome.config.ts`, one file at a time. Each file starts its own Chrome with `startChrome()` from `tests/chrome/harness.ts`:
+
+1. a fresh profile in a temporary folder;
+2. Playwright's Chromium (Chrome for Testing) in Chrome's new headless mode (`channel: "chromium"`, `headless: true`), with the extension loaded by `--load-extension`. Playwright's default headless browser, the headless shell, does not load extensions (ARC-125 spike, `docs/spikes/chrome.md` §6);
+3. the call resolves once the extension's service worker runs;
+4. `close()` stops Chrome and deletes the profile.
+
+Playwright is a pinned dev dependency, and it runs the Chromium that belongs to its version. Install that Chromium once on a new machine with `pnpm exec playwright install chromium`. The cloud environment has it already, in `/opt/pw-browsers` (`PLAYWRIGHT_BROWSERS_PATH`): do not install it there. Raise Playwright and its Chromium together.
+
+`startChrome({ extensionDir })` loads an unpacked extension; without it, it loads the Chrome build in `.output/chrome-mv3`, which `pnpm exec wxt build -b chrome` writes. Until the Chrome build loads in Chrome (ARC-138), the first test, `loads.chrome.test.ts`, loads the minimal extension in `tests/chrome/fixture/` instead.
+
+| Call | What it does |
+| --- | --- |
+| `extensionId` | The extension's id, the host of its `chrome-extension://` pages. |
+| `evaluateInWorker(expression)` | Runs a JavaScript expression in the extension's service worker and returns its value. Chrome stops an idle worker; the call wakes it first by opening an extension page. |
+| `context` | Playwright's browser context, for pages (`context.newPage()`) and events. |
+| `close()` | Stops Chrome and deletes the profile. |
+
+Pass the expression as a string: the `chrome` it names is the worker's, and the lint rule keeps `chrome.*` out of code outside `src/adapters/`.
+
+### Headed tests: real keys and the side panel
+
+Chrome fires an extension's keyboard commands only for real key presses on its window, and opens the side panel only on a user action. A test of either needs a headed Chrome on an X display, a window manager that gives Chrome's window the focus, and `xdotool` to press the keys, as the ARC-125 spike ran (`spikes/chrome/`). Such a test starts Chrome with `startChrome({ headed: true })`.
+
+They run in the same `chrome` CI job as the headless ones: that job runs `pnpm test:chrome` under Xvfb (`xvfb-run -a`), so a headed Chrome finds a display there. Starting a headed Chrome under Xvfb takes about one second, no more than a headless one. The first ticket with a key test adds openbox and `xdotool` to that job and to the harness. Locally, on Linux:
+
+```sh
+xvfb-run -a pnpm test:chrome
+```
