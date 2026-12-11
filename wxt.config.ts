@@ -89,7 +89,21 @@ export default defineConfig({
       // A pinned tab's name (ARC-76): `scripting` with the host permission
       // `<all_urls>`, granted at install, let a script in a bound tab show its
       // entry's name as the page's title; approved by the owner in ARC-75.
-      permissions: ["bookmarks", "contextualIdentities", "cookies", "scripting", "search", "storage", "tabHide", "tabs"],
+      // Copy URL in a text field (ARC-123): `clipboardWrite` lets the
+      // background script write the clipboard after the script in the page
+      // took the key, which Firefox ESR 140 refuses without it; approved by
+      // the owner in ARC-127.
+      permissions: [
+        "bookmarks",
+        "clipboardWrite",
+        "contextualIdentities",
+        "cookies",
+        "scripting",
+        "search",
+        "storage",
+        "tabHide",
+        "tabs",
+      ],
       host_permissions: ["<all_urls>"],
       // The command bar over a web page (ARC-94): the page loads the bar's page
       // in the overlay's iframe. No permission; each install's address is random.

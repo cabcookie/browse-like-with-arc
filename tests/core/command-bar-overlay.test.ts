@@ -6,8 +6,9 @@ import { FakeAdapter } from "./fake-browser";
 // every web page takes ⌘L and the command bar's own key (⌘⇧L) and the core
 // shows the overlay over that page; where no such page has the keyboard,
 // Firefox fires the key's command and the toolbar button's popup opens at
-// once. The script runs in pages only while the flag is on, and knows the key
-// the user set from storage.local.
+// once. The script runs in every web page and takes the command bar's keys
+// only while the flag is on (ARC-123); it knows the key the user set from
+// storage.local.
 
 const settled = () => new Promise((done) => setTimeout(done, 0));
 const WEB_PAGE = { id: 7, url: "https://example.com/notes" };
@@ -77,9 +78,9 @@ describe("⌘L or the command bar's own key in a web page, which the script took
 });
 
 describe("the script that takes ⌘L in web pages", () => {
-  it("runs in pages only while the command bar is on", async () => {
+  it("runs in pages whether the command bar is on or off, since it takes Copy URL and the Space keys too (ARC-123)", async () => {
     const { adapter, bar } = await started({ experimental: false });
-    expect(bar.keyWatched).toBe(false);
+    expect(bar.keyWatched).toBe(true);
 
     await adapter.send({ type: "setExperimental", on: true });
     await settled();
@@ -87,10 +88,10 @@ describe("the script that takes ⌘L in web pages", () => {
 
     await adapter.send({ type: "setExperimental", on: false });
     await settled();
-    expect(bar.keyWatched).toBe(false);
+    expect(bar.keyWatched).toBe(true);
   });
 
-  it("runs again after a restart while the command bar is on", async () => {
+  it("runs again after a restart", async () => {
     const { adapter, bar } = await started();
     adapter.browser.restart();
     bar.keyWatched = false;
