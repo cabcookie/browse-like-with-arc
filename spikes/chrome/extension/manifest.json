@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "ARC-125 Chrome probe",
+  "version": "0.0.1",
+  "description": "Throwaway probe for the Chrome spike (ARC-125). Not part of the build.",
+  "background": { "service_worker": "background.js" },
+  "permissions": ["bookmarks", "cookies", "favicon", "sessions", "sidePanel", "storage", "tabGroups", "tabs", "browsingData", "scripting", "offscreen", "search"],
+  "host_permissions": ["<all_urls>"],
+  "side_panel": { "default_path": "panel.html" },
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "action": { "default_title": "ARC-125 probe" },
+  "incognito": "split",
+  "commands": {
+    "open-panel": { "description": "Open the side panel", "suggested_key": { "default": "Ctrl+Shift+Y" } }
+  }
+}
