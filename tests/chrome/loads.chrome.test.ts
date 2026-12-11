@@ -1,14 +1,12 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { FIXTURE, startChrome, type Chrome } from "./harness";
+import { startChrome, type Chrome } from "./harness";
 
-// The first Chrome test (ARC-139): an extension loads in Chrome's new headless
-// mode and its service worker answers. Until ARC-138 (C1) makes a Chrome build
-// that Chrome loads, it loads the minimal fixture in tests/chrome/fixture/;
-// then it loads the build in .output/chrome-mv3 instead.
+// The first Chrome test (ARC-139): the Chrome build in .output/chrome-mv3
+// (ARC-138) loads in Chrome's new headless mode and its service worker answers.
 let chrome: Chrome;
 
 beforeAll(async () => {
-  chrome = await startChrome({ extensionDir: FIXTURE });
+  chrome = await startChrome();
 });
 
 afterAll(() => chrome?.close());

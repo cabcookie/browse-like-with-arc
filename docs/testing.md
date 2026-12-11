@@ -108,7 +108,7 @@ When a feature needs more from the browser, such as a click with a modifier key 
 pnpm test:chrome
 ```
 
-The command runs every `tests/chrome/**/*.chrome.test.ts` file with `vitest.chrome.config.ts`, one file at a time. Each file starts its own Chrome with `startChrome()` from `tests/chrome/harness.ts`:
+The command builds the Chrome package with `pnpm build:chrome` (`wxt build -b chrome`, into `.output/chrome-mv3`, ARC-138), then runs every `tests/chrome/**/*.chrome.test.ts` file with `vitest.chrome.config.ts`, one file at a time. Each file starts its own Chrome with `startChrome()` from `tests/chrome/harness.ts`:
 
 1. a fresh profile in a temporary folder;
 2. Playwright's Chromium (Chrome for Testing) in Chrome's new headless mode (`channel: "chromium"`, `headless: true`), with the extension loaded by `--load-extension`. Playwright's default headless browser, the headless shell, does not load extensions (ARC-125 spike, `docs/spikes/chrome.md` §6);
@@ -117,12 +117,13 @@ The command runs every `tests/chrome/**/*.chrome.test.ts` file with `vitest.chro
 
 Playwright is a pinned dev dependency, and it runs the Chromium that belongs to its version. Install that Chromium once on a new machine with `pnpm exec playwright install chromium`. The cloud environment has it already, in `/opt/pw-browsers` (`PLAYWRIGHT_BROWSERS_PATH`): do not install it there. Raise Playwright and its Chromium together.
 
-`startChrome({ extensionDir })` loads an unpacked extension; without it, it loads the Chrome build in `.output/chrome-mv3`, which `pnpm exec wxt build -b chrome` writes. Until the Chrome build loads in Chrome (ARC-138), the first test, `loads.chrome.test.ts`, loads the minimal extension in `tests/chrome/fixture/` instead.
+`startChrome({ extensionDir })` loads an unpacked extension; without it, it loads the Chrome build in `.output/chrome-mv3`, as every test does today.
 
 | Call | What it does |
 | --- | --- |
 | `extensionId` | The extension's id, the host of its `chrome-extension://` pages. |
 | `evaluateInWorker(expression)` | Runs a JavaScript expression in the extension's service worker and returns its value. Chrome stops an idle worker; the call wakes it first by opening an extension page. |
+| `report()` | Switches on developer mode on `chrome://extensions`, where Chrome keeps an extension's errors, reloads the extension and returns what that page knows of the new start: its `state`, the `installWarnings` and `manifestErrors` Chrome gave for the manifest, and the `runtimeErrors` the service worker and pages threw or logged with `console.error`, such as "the core did not start" (`start.chrome.test.ts`). |
 | `context` | Playwright's browser context, for pages (`context.newPage()`) and events. |
 | `close()` | Stops Chrome and deletes the profile. |
 

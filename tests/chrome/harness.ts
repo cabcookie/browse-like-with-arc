@@ -8,11 +8,34 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, type BrowserContext, type Worker } from "playwright";
 
-/** The minimal extension in tests/chrome/fixture/: a manifest and a service worker. */
-export const FIXTURE = resolve(import.meta.dirname, "fixture");
-
 /** The Chrome build, as `wxt build -b chrome` writes it (ARC-138). */
 export const CHROME_BUILD = resolve(import.meta.dirname, "..", "..", ".output", "chrome-mv3");
+
+/** What Chrome's extensions page knows about the extension (ARC-138). */
+export interface ExtensionReport {
+  state: string;
+  /** Warnings Chrome gave when it read the manifest, such as an unknown permission. */
+  installWarnings: string[];
+  manifestErrors: string[];
+  /** Errors the extension's pages and service worker threw or logged with console.error. */
+  runtimeErrors: string[];
+}
+
+/** The part of chrome.developerPrivate, the API behind chrome://extensions, the harness uses. */
+interface DeveloperPrivate {
+  getExtensionInfo(id: string): Promise<{
+    state: string;
+    installWarnings: { message: string }[];
+    manifestErrors: { message: string }[];
+    runtimeErrors: { message: string }[];
+  }>;
+  updateProfileConfiguration(update: { inDeveloperMode: boolean }): Promise<void>;
+  reload(id: string, options: { failQuietly: boolean }): Promise<void>;
+}
+
+declare const chrome: { developerPrivate: DeveloperPrivate };
+
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 export type Chrome = {
   /** Playwright's browser context: pages, service workers, events. */
@@ -21,6 +44,11 @@ export type Chrome = {
   extensionId: string;
   /** Runs a JavaScript expression in the extension's service worker, waking it first if it stopped, and returns its value. */
   evaluateInWorker<T = unknown>(expression: string): Promise<T>;
+  /**
+   * Restarts the extension in developer mode, where Chrome keeps its errors,
+   * and returns what chrome://extensions knows about the new start.
+   */
+  report(): Promise<ExtensionReport>;
   /** Stops Chrome and deletes the profile. */
   close(): Promise<void>;
 };
@@ -72,6 +100,28 @@ export const startChrome = async ({ extensionDir = CHROME_BUILD, headed = false 
       extensionId,
       async evaluateInWorker<T>(expression: string) {
         return (await worker()).evaluate(expression) as Promise<T>;
+      },
+      async report() {
+        const extensions = await context.newPage();
+        await extensions.goto("chrome://extensions/");
+        // chrome.developerPrivate exists only on Chrome's own pages such as this one.
+        await extensions.evaluate(async (id) => {
+          await chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true });
+          await chrome.developerPrivate.reload(id, { failQuietly: true });
+        }, extensionId);
+        // Gives the new start time to run and to report what it threw.
+        await sleep(3000);
+        const report = await extensions.evaluate(async (id) => {
+          const info = await chrome.developerPrivate.getExtensionInfo(id);
+          return {
+            state: info.state,
+            installWarnings: info.installWarnings.map((warning) => warning.message),
+            manifestErrors: info.manifestErrors.map((error) => error.message),
+            runtimeErrors: info.runtimeErrors.map((error) => error.message),
+          };
+        }, extensionId);
+        await extensions.close();
+        return report;
       },
       async close() {
         await context.close().catch(() => {});

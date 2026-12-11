@@ -25,8 +25,9 @@ describe("the Chrome tests (ARC-139)", () => {
     expect(pkg.devDependencies.playwright).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
-  it("run with pnpm test:chrome and a Vitest config of their own, one file at a time", async () => {
-    expect(pkg.scripts["test:chrome"]).toBe("vitest run --config vitest.chrome.config.ts");
+  it("run with pnpm test:chrome on a fresh Chrome build (ARC-138) and a Vitest config of their own, one file at a time", async () => {
+    expect(pkg.scripts["build:chrome"]).toBe("wxt build -b chrome");
+    expect(pkg.scripts["test:chrome"]).toBe("pnpm build:chrome && vitest run --config vitest.chrome.config.ts");
     const { default: chrome } = await import("../vitest.chrome.config");
     expect(chrome.test?.include).toEqual(["tests/chrome/**/*.chrome.test.ts"]);
     expect(chrome.test?.fileParallelism).toBe(false);
