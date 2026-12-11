@@ -5,6 +5,8 @@
 # The gate includes the Firefox tests (ARC-3), run against a pinned Firefox
 # release; the firefox-esr job runs them against Firefox ESR 140 as well, the
 # oldest Firefox GENESIS.md supports. Raise a version here to test a newer one.
+# The gate also runs the Chrome tests (ARC-138) in the Chromium of the pinned
+# playwright dev dependency; raise that version to test a newer Chrome.
 name: CI
 
 on:
@@ -45,6 +47,8 @@ jobs:
             "https://download.mozilla.org/?product=firefox-${FIREFOX_RELEASE}-ssl&os=linux64&lang=en-US" \
             | sudo tar -xJ -C /opt
           "$FIREFOX" --version
+      - name: Install Chromium for the Chrome tests
+        run: pnpm exec playwright install --with-deps chromium
       - name: Gate
         run: pnpm gates
 
