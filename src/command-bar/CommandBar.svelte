@@ -3,7 +3,10 @@
   // that names the active Space, and under it one list, the results best
   // first and then the last line (choices 31 to 34). It knows nothing of
   // where it is mounted: the page that mounts it closes it with `onclose` on
-  // Esc, and with `onopen`, or else `onclose`, once a result opened.
+  // Esc, and with `onopen`, or else `onclose`, once a result opened. Opened
+  // on a page, the field shows the page's address, selected (ARC-124): while
+  // it is unchanged, the bar lists nothing and Enter closes it. An address
+  // that arrives after the user typed is dropped (ARC-126).
   import { onMount } from "svelte";
   import type { CommandBarState } from "../core/command-bar/messages";
   import type { SearchTarget } from "../core/visits/messages";
@@ -31,12 +34,22 @@
   let searching: Promise<unknown> = Promise.resolve();
   /** Whether the bar is opening something: a second Enter opens nothing more. */
   let opening = false;
+  /** Whether the user has typed: the page's address then no longer fills the field. */
+  let typed = false;
 
   const rows = $derived(list.results.length + (list.last ? 1 : 0));
 
+  /** Whether the field shows the page's address as the bar opened with it. */
+  const unchanged = (text: string) => bar?.address !== undefined && text === bar.address;
+
   onMount(() => {
     channel.barState().then(
-      (answer) => (bar = answer),
+      (answer) => {
+        bar = answer;
+        if (answer.address === undefined || !field || typed || field.value !== "") return;
+        field.value = answer.address;
+        field.select();
+      },
       (error: unknown) => console.error("Browse-like-with-Arc: the command bar could not reach the core", error),
     );
   });
@@ -47,13 +60,15 @@
   // keyboard to the page, not to the field the page focused while hidden.
   function onwindowfocus() {
     field?.focus();
+    if (field && unchanged(field.value)) field.select();
   }
 
   function oninput() {
+    typed = true;
     const text = field?.value ?? "";
     const id = ++query;
-    if (text.trim() === "") {
-      list = barList(text, []);
+    if (text.trim() === "" || unchanged(text)) {
+      list = barList(unchanged(text) ? "" : text, []);
       searching = Promise.resolve();
       return;
     }
@@ -124,6 +139,11 @@
     const command = barKey(event, { selected: list.selected, rows, mac });
     if (!command) return;
     event.preventDefault();
+    // Enter on the unchanged address leaves the page as it is.
+    if ((command.type === "open" || command.type === "runLast") && unchanged(field?.value ?? "")) {
+      onclose();
+      return;
+    }
     switch (command.type) {
       case "select":
         list.selected = command.index;
