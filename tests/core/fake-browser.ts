@@ -75,6 +75,10 @@ export class FakeBrowser {
   createdListeners: ((bookmark: CreatedBookmark) => void)[] = [];
   removedListeners: ((removed: RemovedBookmark) => void)[] = [];
   commandListeners: ((name: string) => Promise<void> | void)[] = [];
+  /** Listeners for a command's key that the script in a web page took (ARC-123). */
+  pageCommandListeners: ((name: string, tabId: number) => Promise<void> | void)[] = [];
+  /** Listeners for a change of any command's key. */
+  shortcutListeners: (() => void)[] = [];
   /** How many times the extension opened its setup guide in a tab. */
   setupGuidesOpened = 0;
   /** The active tab of the focused window, or undefined when no window has focus. */
@@ -83,6 +87,8 @@ export class FakeBrowser {
   clipboard: string | undefined = undefined;
   /** Whether the clipboard refuses writes, as Firefox does without user activation. */
   clipboardRefuses = false;
+  /** The tab whose page wrote the clipboard last, or undefined when the background script did. */
+  clipboardWrittenIn: number | undefined = undefined;
   /** Every search the extension ran with the default engine, oldest first. */
   searches: { tabId: number; text: string }[] = [];
   /** The name of the browser's default search engine, if it has one. */
@@ -217,6 +223,19 @@ export class FakeBrowser {
     await Promise.all(this.commandListeners.map((listener) => listener(name)));
   }
 
+  /** The user presses a command's key in a web page of the tab, and the script there takes it (ARC-123). */
+  async pressCommandInPage(name: string, tabId: number): Promise<void> {
+    await Promise.all(this.pageCommandListeners.map((listener) => listener(name, tabId)));
+  }
+
+  /** The user sets a command's key in Manage Extension Shortcuts; the empty key removes it. */
+  changeShortcut(name: string, shortcut: string): void {
+    const command = this.shortcuts.get(name);
+    if (!command) throw new Error(`No command ${name}`);
+    command.shortcut = shortcut;
+    for (const listener of this.shortcutListeners) listener();
+  }
+
   /** Firefox restarts: listeners are gone and every open tab gets a new id. */
   restart(): void {
     this.commandBar.listeners = [];
@@ -225,6 +244,8 @@ export class FakeBrowser {
     this.createdListeners = [];
     this.removedListeners = [];
     this.commandListeners = [];
+    this.pageCommandListeners = [];
+    this.shortcutListeners = [];
     this.session.clear();
     this.startReport = "browserStarted";
     this.tabs.restart();
@@ -241,6 +262,8 @@ export class FakeBrowser {
     this.createdListeners = [];
     this.removedListeners = [];
     this.commandListeners = [];
+    this.pageCommandListeners = [];
+    this.shortcutListeners = [];
     this.tabs.dropListeners();
   }
 
@@ -373,6 +396,14 @@ class FakeCommands implements CommandAdapter {
     this.browser.commandListeners.push(listener);
   }
 
+  onPageCommand(listener: (name: string, tabId: number) => Promise<void> | void): void {
+    this.browser.pageCommandListeners.push(listener);
+  }
+
+  onShortcutChange(listener: () => void): void {
+    this.browser.shortcutListeners.push(listener);
+  }
+
   async shortcuts(): Promise<CommandShortcut[]> {
     return [...this.browser.shortcuts].map(([name, { shortcut, suggested }]) => ({
       name,
@@ -407,6 +438,13 @@ class FakeCopyUrl implements CopyUrlAdapter {
   async writeText(text: string): Promise<void> {
     if (this.browser.clipboardRefuses) throw new Error("Clipboard write was blocked");
     this.browser.clipboard = text;
+    this.browser.clipboardWrittenIn = undefined;
+  }
+
+  async writeTextIn(tabId: number, text: string): Promise<void> {
+    if (this.browser.clipboardRefuses) throw new Error("Clipboard write was blocked");
+    this.browser.clipboard = text;
+    this.browser.clipboardWrittenIn = tabId;
   }
 }
 
