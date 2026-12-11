@@ -100,9 +100,9 @@ it("with the command bar on, Ctrl+L in a web page shows the bar over it, and Esc
   await firefox.pressKey("A");
   await expect.poll(() => page.evaluate(`document.getElementById("field").value`)).toBe("A");
 
-  // The bar forgets what was typed.
+  // The bar forgets what was typed, and opens with the page's address again (ARC-124).
   await firefox.pressKey("Ctrl+L");
-  await expect.poll(() => overlayBar(page), { timeout: 5000 }).toEqual({ typed: "", fieldFocused: true });
+  await expect.poll(() => overlayBar(page), { timeout: 5000 }).toEqual({ typed: `${origin}/on`, fieldFocused: true });
   await firefox.pressKey("Escape");
   await expect.poll(() => shown(page)).toBe(false);
   await page.close();
