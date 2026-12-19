@@ -7,7 +7,7 @@ The repository has four kinds of tests.
 - **Firefox tests** (`pnpm test:firefox`) run the built extension in a real, headless Firefox. Write one when the behaviour depends on the browser: tabs, bookmarks, containers, the sidebar page, messages between the sidebar and the background script.
 - **Chrome tests** (`pnpm test:chrome`) run an extension in Chrome, through Playwright. See "Running the Chrome tests" below.
 
-The unit, component and Firefox tests run in `pnpm gates`, and so in CI on every pull request. The Chrome tests run in CI on every pull request in a job of their own, `chrome`.
+The unit, component, Firefox and Chrome tests run in `pnpm gates`, and so in CI on every pull request. CI also runs the Chrome tests in a job of their own, `chrome`, under Xvfb, where the headed tests will run.
 
 ## Running the Firefox tests
 
