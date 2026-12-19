@@ -46,6 +46,15 @@ describe("the Chrome tests (ARC-139)", () => {
     expect(chrome).toMatch(/run: xvfb-run -a pnpm test:chrome$/m);
   });
 
+  // docs/design/chrome.md, "Build and tests": pnpm gates builds and tests
+  // both browsers, so no PR breaks either (ARC-138).
+  it("run in the CI gates job too, which installs Playwright's Chromium for them", () => {
+    const gates = job("gates");
+    expect(gates).toMatch(/path: ~\/\.cache\/ms-playwright$/m);
+    expect(gates).toMatch(/run: pnpm exec playwright install --with-deps chromium$/m);
+    expect(gates.indexOf("playwright install")).toBeLessThan(gates.indexOf("run: pnpm gates"));
+  });
+
   it("are described in docs/testing.md: the command, the harness and where the headed tests run", () => {
     expect(existsSync("docs/testing.md")).toBe(true);
     const text = readFileSync("docs/testing.md", "utf8");
