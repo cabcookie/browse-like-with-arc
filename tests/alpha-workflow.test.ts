@@ -29,7 +29,17 @@ describe("the Alpha workflow", () => {
 
   it("plans first, and does the rest only for an alpha", () => {
     expect(step(alpha, "Plan the alpha")).toMatch(/run: node scripts\/release\/plan\.mjs >> "\$GITHUB_OUTPUT"$/m);
-    for (const name of ["Install dependencies", "Build", "Lint", "Package", "Release notes", "Release", "Website"]) {
+    for (const name of [
+      "Install dependencies",
+      "Build",
+      "Lint",
+      "Package",
+      "Build for Chrome",
+      "Package for Chrome",
+      "Release notes",
+      "Release",
+      "Website",
+    ]) {
       expect(step(alpha, name)).toMatch(/if: steps\.plan\.outputs\.release == 'true'$/m);
       expect(position(alpha, name)).toBeGreaterThan(position(alpha, "Plan the alpha"));
     }
@@ -53,6 +63,18 @@ describe("the Alpha workflow", () => {
     expect(position(alpha, "Package")).toBeGreaterThan(position(alpha, "Lint"));
   });
 
+  it("builds the Chrome package for the same tag and zips it as browse-like-with-arc-X.Y.Z-alpha.N-chrome.zip (ARC-152)", () => {
+    const build = step(alpha, "Build for Chrome");
+    expect(build).toMatch(/ARC_RELEASE: \$\{\{ steps\.plan\.outputs\.tag \}\}$/m);
+    expect(build).toMatch(/run: pnpm build:chrome$/m);
+    const pack = step(alpha, "Package for Chrome");
+    expect(pack).toMatch(/VERSION_NAME: \$\{\{ steps\.plan\.outputs\.version-name \}\}$/m);
+    expect(pack).toMatch(/working-directory: \.output\/chrome-mv3$/m);
+    expect(pack).toMatch(/run: zip -r -X "\.\.\/\.\.\/web-ext-artifacts\/browse-like-with-arc-\$VERSION_NAME-chrome\.zip" \.$/m);
+    expect(position(alpha, "Build for Chrome")).toBeGreaterThan(position(alpha, "Package"));
+    expect(position(alpha, "Package for Chrome")).toBeGreaterThan(position(alpha, "Build for Chrome"));
+  });
+
   it("never signs: no step calls addons.mozilla.org or gets the signing secrets", () => {
     expect(alpha).not.toMatch(/secrets\./);
     expect(alpha).not.toMatch(/WEB_EXT_API_(KEY|SECRET)/);
@@ -60,15 +82,15 @@ describe("the Alpha workflow", () => {
     expect(alpha).not.toMatch(/amo-throttle|actions\/cache/);
   });
 
-  it("tags the pushed commit and creates a prerelease with the unsigned file and the notes", () => {
+  it("tags the pushed commit and creates a prerelease with the unsigned file, the Chrome zip and the notes", () => {
     expect(step(alpha, "Release notes")).toMatch(/run: node scripts\/release\/notes\.mjs > notes\.md$/m);
     const release = step(alpha, "Release");
     expect(release).toMatch(/TAG: \$\{\{ steps\.plan\.outputs\.tag \}\}$/m);
     expect(release).toMatch(/GH_TOKEN: \$\{\{ github\.token \}\}$/m);
     expect(release).toMatch(
-      /run: gh release create "\$TAG" web-ext-artifacts\/\*\.xpi --target "\$GITHUB_SHA" --title "\$TAG" --notes-file notes\.md --prerelease$/m,
+      /run: gh release create "\$TAG" web-ext-artifacts\/\*\.xpi web-ext-artifacts\/\*-chrome\.zip --target "\$GITHUB_SHA" --title "\$TAG" --notes-file notes\.md --prerelease$/m,
     );
-    expect(position(alpha, "Release")).toBeGreaterThan(position(alpha, "Package"));
+    expect(position(alpha, "Release")).toBeGreaterThan(position(alpha, "Package for Chrome"));
   });
 
   it("deploys the website after a new alpha, and only then", () => {
