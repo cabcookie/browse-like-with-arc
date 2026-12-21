@@ -218,6 +218,8 @@ export interface CommandShortcut {
   shortcut: string;
   /** Whether the key differs from the one the manifest suggests on this platform. */
   changed: boolean;
+  /** The command's words in the browser's shortcut page, where the browser gives them. */
+  description?: string;
 }
 
 /** The extension's keyboard commands, whose keys the user can change in the browser. */
@@ -233,6 +235,11 @@ export interface CommandAdapter {
   onShortcutChange(listener: () => void): void;
   /** Every command with its key now (ARC-114). */
   shortcuts(): Promise<CommandShortcut[]>;
+  /**
+   * The browser's page where only the user sets a key (Chrome, ARC-147); when
+   * there is one, setShortcut is never called.
+   */
+  readonly shortcutsPage?: string;
   /** Sets a command's key; the empty key removes it. */
   setShortcut(name: string, shortcut: string): Promise<void>;
 }

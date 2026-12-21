@@ -43,9 +43,11 @@ export interface Chrome extends Shared {
     onMoved: Event<(tabId: number) => void>;
     onAttached: Event<(tabId: number) => void>;
   };
-  commands: Omit<Shared["commands"], "onCommand"> & {
+  commands: Omit<Shared["commands"], "onCommand" | "getAll"> & {
     /** Chrome passes the tab the user pressed the key on, when there is one. */
     onCommand: Event<(name: string, tab?: ChromeTab) => void>;
+    /** Every command with the key the user set, and the manifest's description of it. */
+    getAll(): Promise<{ name?: string; shortcut?: string; description?: string }[]>;
   };
   action: Shared["action"] & {
     /** Sets the page the toolbar button opens as its popup; an empty one takes the popup off the button. */
