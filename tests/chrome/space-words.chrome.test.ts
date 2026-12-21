@@ -34,3 +34,14 @@ it("shows the logins line in the New Space card and draws the dots in the groups
   await panel.emulateMedia({ colorScheme: "dark" });
   expect(await background()).toBe("rgb(120, 217, 236)");
 });
+
+it("gives a grey Space a grey tab group", async () => {
+  const id = await chrome.sendToCore<string>({ type: "newSpace", name: "Errands", color: "toolbar" });
+  expect(typeof id).toBe("string");
+
+  const colour = () =>
+    chrome.evaluateInWorker<string[]>(
+      `chrome.tabGroups.query({}).then((groups) => groups.filter((g) => g.title === "Errands").map((g) => g.color))`,
+    );
+  await expect.poll(colour, { timeout: 5000 }).toEqual(["grey"]);
+});
