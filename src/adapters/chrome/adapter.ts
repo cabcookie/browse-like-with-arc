@@ -1,31 +1,26 @@
-// The Chrome adapter (ARC-138, ARC-140): the shared parts
-// (src/adapters/shared/), Chrome's own parts, and stand-ins where the Chrome
-// design's adapters (docs/design/chrome.md, "Adapter plan") are still to be
-// built. It makes the core start in Chrome; those adapters make it work there.
+// The Chrome adapter (ARC-138, ARC-140, ARC-141): the shared parts
+// (src/adapters/shared/), Spaces as tab groups, and stand-ins where the
+// Chrome design's adapters (docs/design/chrome.md, "Adapter plan") are still
+// to be built.
 
 import { SharedAdapter } from "../shared/adapter";
 import { ChromeBookmarks } from "./bookmarks";
-import {
-  ChromeCommandBar,
-  ChromeCommands,
-  ChromeCopyUrl,
-  ChromeSearch,
-  ChromeSpaceIds,
-  ChromeTabList,
-  ChromeTabs,
-  ChromeTabVisibility,
-  ChromeVisits,
-} from "./stand-ins";
+import { SpaceGroups } from "./space-groups";
+import { ChromeCommandBar, ChromeCommands, ChromeCopyUrl, ChromeSearch } from "./stand-ins";
+import { ChromeTabs } from "./tabs";
+import { ChromeTabList } from "./tab-list";
+import { ChromeTabVisibility } from "./tab-visibility";
+import { ChromeVisits } from "./visits";
 
 export class ChromeAdapter extends SharedAdapter {
-  readonly containers = new ChromeSpaceIds();
+  readonly containers = new SpaceGroups();
   readonly bookmarks = new ChromeBookmarks();
-  readonly tabs = new ChromeTabs();
-  readonly tabList = new ChromeTabList();
+  readonly tabs = new ChromeTabs(this.containers);
+  readonly tabList = new ChromeTabList(this.containers);
   readonly commands = new ChromeCommands();
   readonly copyUrl = new ChromeCopyUrl();
-  readonly tabVisibility = new ChromeTabVisibility();
+  readonly tabVisibility = new ChromeTabVisibility(this.containers);
   readonly search = new ChromeSearch();
-  readonly visits = new ChromeVisits();
+  readonly visits = new ChromeVisits(this.containers);
   readonly commandBar = new ChromeCommandBar();
 }
