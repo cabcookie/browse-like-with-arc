@@ -18,6 +18,14 @@ const SPACE_ID = "space:";
 /** A tab outside every group: Chrome's counterpart of Firefox's default container. */
 export const UNGROUPED = "chrome-ungrouped";
 
+/**
+ * A tab outside every group that the extension leaves alone: pinned with
+ * Chrome's own pinning, or in an incognito window (docs/design/chrome.md,
+ * "Tabs the extension leaves alone"). Being in no Space's container, it is
+ * never moved into one.
+ */
+export const LEFT_ALONE = "chrome-left-alone";
+
 /** The container id of a tab in a group no Space owns, such as one the user made. */
 const otherGroup = (groupId: number) => `chrome-group:${groupId}`;
 
@@ -75,10 +83,10 @@ export class SpaceGroups implements ContainerAdapter {
     return (await this.spaceLooks())[id] !== undefined;
   }
 
-  /** The id of the Space whose tab this is, UNGROUPED, or the id of a group no Space owns. */
+  /** The id of the Space whose tab this is, UNGROUPED, LEFT_ALONE, or the id of a group no Space owns. */
   async containerOf(tab: ChromeTab): Promise<string> {
     const groupId = tab.groupId ?? NO_GROUP;
-    if (groupId === NO_GROUP) return UNGROUPED;
+    if (groupId === NO_GROUP) return tab.pinned || tab.incognito ? LEFT_ALONE : UNGROUPED;
     return (await this.groupOwners())[String(groupId)]?.spaceId ?? otherGroup(groupId);
   }
 
@@ -108,9 +116,21 @@ export class SpaceGroups implements ContainerAdapter {
     }
   }
 
-  /** Resolves once every tab the adapter is opening is in its group. */
+  /**
+   * Moves an open tab into the Space's group in its window, making that group
+   * if the window has none (ARC-142). Nothing reloads. A tab that is in a
+   * group by now, or that the extension leaves alone, stays where it is.
+   */
+  async join(tab: ChromeTab, spaceId: string): Promise<void> {
+    if (tab.id === undefined || tab.windowId === undefined || !(await this.exists(spaceId))) return;
+    // The tab may have changed since it opened; one now in a group, or pinned, stays.
+    if ((await this.containerOf(tab)) !== UNGROUPED) return;
+    await this.groupInto(tab.id, tab.windowId, spaceId);
+  }
+
+  /** Resolves once every tab the adapter is opening or moving is in its group. */
   async settled(): Promise<void> {
-    await Promise.allSettled([...this.opening]);
+    await Promise.allSettled([...this.opening, this.queue]);
   }
 
   private groupInto(tabId: number, windowId: number, spaceId: string): Promise<number> {

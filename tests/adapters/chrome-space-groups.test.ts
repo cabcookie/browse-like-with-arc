@@ -16,7 +16,7 @@ const browser = vi.hoisted(() => ({
 
 vi.mock("wxt/browser", () => ({ browser }));
 
-const { SpaceGroups, UNGROUPED } = await import("../../src/adapters/chrome/space-groups");
+const { SpaceGroups, UNGROUPED, LEFT_ALONE } = await import("../../src/adapters/chrome/space-groups");
 const { groupColor } = await import("../../src/adapters/chrome/colors");
 
 /** Chrome's groups, by id: the window each is in and the tabs in it. */
@@ -119,6 +119,39 @@ describe("a Space's tab group in Chrome (ARC-141)", () => {
 
     expect(await spaces.exists(work)).toBe(false);
     expect(await spaces.containerOf(tab)).toBe(`chrome-group:${tab.groupId}`);
+  });
+});
+
+describe("a tab opened outside every group in Chrome (ARC-142)", () => {
+  it("joins the Space's group in its window, made for it when the window has none", async () => {
+    const spaces = new SpaceGroups();
+    const work = await spaces.create("Work", "blue");
+    const opened = await spaces.open({ active: false }, work);
+
+    await spaces.join({ id: 7, windowId: 1, groupId: -1 }, work);
+    await spaces.join({ id: 8, windowId: 2, groupId: -1 }, work);
+
+    expect(groups.get(opened.groupId ?? -1)?.tabs).toEqual(new Set([opened.id, 7]));
+    expect(groups.size).toBe(2);
+    expect(await spaces.containerOf({ id: 8, groupId: 41 })).toBe(work);
+  });
+
+  it("stays in a group it is in by now, and stays pinned", async () => {
+    const spaces = new SpaceGroups();
+    const work = await spaces.create("Work", "blue");
+
+    await spaces.join({ id: 7, windowId: 1, groupId: 77 }, work);
+    await spaces.join({ id: 8, windowId: 1, groupId: -1, pinned: true }, work);
+
+    expect(browser.tabs.group).not.toHaveBeenCalled();
+  });
+
+  it("is left alone when it is pinned with Chrome's own pinning, or in an incognito window", async () => {
+    const spaces = new SpaceGroups();
+
+    expect(await spaces.containerOf({ id: 1, groupId: -1, pinned: true })).toBe(LEFT_ALONE);
+    expect(await spaces.containerOf({ id: 2, groupId: -1, incognito: true })).toBe(LEFT_ALONE);
+    expect(LEFT_ALONE).not.toBe(UNGROUPED);
   });
 });
 

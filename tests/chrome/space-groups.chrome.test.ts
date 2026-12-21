@@ -44,13 +44,21 @@ const tabs = () => chrome.evaluateInWorker<ChromeTab[]>("chrome.tabs.query({})")
 const activeTab = async () =>
   (await chrome.evaluateInWorker<ChromeTab[]>("chrome.tabs.query({ active: true, lastFocusedWindow: true })"))[0];
 
-/** Opens a tab in the Space's group in the group's window, as the user would by dragging it there. */
-const openInGroup = (group: Group, active: boolean) =>
-  chrome.evaluateInWorker<number>(`(async () => {
+/**
+ * Opens a tab in the Space's group in the group's window, as the user would by
+ * dragging it there. Adoption is off meanwhile, so the new tab does not join
+ * the active Space's group first (ARC-142).
+ */
+const openInGroup = async (group: Group, active: boolean) => {
+  await chrome.sendToCore({ type: "setAdoption", on: false });
+  const id = await chrome.evaluateInWorker<number>(`(async () => {
     const tab = await chrome.tabs.create({ url: "about:blank#${group.title}", windowId: ${group.windowId}, active: ${active} });
     await chrome.tabs.group({ groupId: ${group.id}, tabIds: [tab.id] });
     return tab.id;
   })()`);
+  await chrome.sendToCore({ type: "setAdoption", on: true });
+  return id;
+};
 
 /** Resolves once the condition holds, checking every 20 ms for up to 5 s. */
 const until = async (condition: () => Promise<boolean>) => {

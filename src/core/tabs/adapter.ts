@@ -38,6 +38,12 @@ export interface TabListAdapter {
   all(): Promise<OpenTab[]>;
   /** Opens a tab and returns it. */
   create(details: NewTab): Promise<OpenTab>;
+  /**
+   * Puts an open tab in the container without reopening it, where the browser
+   * can: Chrome moves it into the Space's tab group (ARC-142). A browser
+   * without it (Firefox) has the tab reopened in the container instead.
+   */
+  join?(tabId: number, containerId: string): Promise<void>;
   /** Closes a tab. */
   remove(tabId: number): Promise<void>;
   /** Loads the page in the tab. */
