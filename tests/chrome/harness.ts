@@ -108,17 +108,14 @@ const WORKER_TIMEOUT_MS = 15_000;
 
 /**
  * A window manager on the X display, which a headed Chrome needs to get the
- * keyboard focus (docs/testing.md, "Headed tests"); started once, if none runs.
+ * keyboard focus (docs/testing.md, "Headed tests"). Each headed Chrome starts
+ * its own and stops it on close(); where the display has one already, openbox
+ * leaves it and ends.
  */
-let windowManager: ChildProcess | undefined;
-const startWindowManager = () => {
-  if (windowManager) return;
-  try {
-    execFileSync("pgrep", ["-x", "openbox"]);
-  } catch {
-    windowManager = spawn("openbox", [], { stdio: "ignore", detached: false });
-    process.once("exit", () => windowManager?.kill());
-  }
+const startWindowManager = (): ChildProcess => {
+  const manager = spawn("openbox", [], { stdio: "ignore" });
+  manager.on("error", () => {});
+  return manager;
 };
 
 /** Brings the last Chrome window to the front through the window manager, so X key presses reach it; returns its X id. */
@@ -174,7 +171,7 @@ export const startChrome = async ({
         "--disable-sync",
       ],
     });
-  if (headed) startWindowManager();
+  const windowManager = headed ? startWindowManager() : undefined;
   let context = await launch();
   try {
     const first =
@@ -269,11 +266,13 @@ export const startChrome = async ({
       },
       async close() {
         await context.close().catch(() => {});
+        windowManager?.kill();
         rmSync(profile, { recursive: true, force: true });
       },
     };
   } catch (error) {
     await context.close().catch(() => {});
+    windowManager?.kill();
     rmSync(profile, { recursive: true, force: true });
     throw error;
   }
