@@ -27,9 +27,10 @@ describe("the Chrome build", () => {
     expect(manifest.minimum_chrome_version).toBe("134");
   });
 
-  it("asks for the Firefox build's permissions Chrome knows and the four the owner approved in ARC-132, and no Firefox-only one", () => {
+  it("asks for the Firefox build's permissions Chrome knows, the four the owner approved in ARC-132 and clipboardWrite (ARC-157), and no Firefox-only one", () => {
     expect([...((manifest.permissions as string[] | undefined) ?? [])].sort()).toEqual([
       "bookmarks",
+      "clipboardWrite",
       "favicon",
       "offscreen",
       "scripting",

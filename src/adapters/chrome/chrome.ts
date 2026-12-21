@@ -1,7 +1,7 @@
 // The calls of Chrome's extension API that Firefox lacks and the Chrome
-// adapter uses (ARC-141, ARC-144): tab groups, a tab's group, and the side
-// panel. Typed after Chrome's API docs, on top of the API both browsers have
-// (src/adapters/shared/browser.ts).
+// adapter uses (ARC-141, ARC-144, ARC-145): tab groups, a tab's group, the
+// side panel, and the offscreen document. Typed after Chrome's API docs, on
+// top of the API both browsers have (src/adapters/shared/browser.ts).
 
 import { browser } from "wxt/browser";
 import type { BrowserTab, Event, WebExtension } from "../shared/browser";
@@ -50,6 +50,14 @@ export interface Chrome extends Shared {
   action: Shared["action"] & {
     /** Sets the page the toolbar button opens as its popup; an empty one takes the popup off the button. */
     setPopup(details: { popup: string }): Promise<void>;
+  };
+  runtime: Shared["runtime"] & {
+    /** The extension's open documents of the given kinds, such as its offscreen document. */
+    getContexts(filter: { contextTypes: "OFFSCREEN_DOCUMENT"[] }): Promise<{ documentUrl?: string }[]>;
+  };
+  offscreen: {
+    /** Opens the extension's one offscreen document; rejects when one is open already. */
+    createDocument(details: { url: string; reasons: "CLIPBOARD"[]; justification: string }): Promise<void>;
   };
   sidePanel: {
     /** Opens the panel in the window; only in response to a user action (spike §3). */

@@ -1,12 +1,11 @@
-// Stand-ins in the Chrome adapter (ARC-138, ARC-140): the parts the Chrome
+// The stand-in in the Chrome adapter (ARC-138, ARC-140): the part the Chrome
 // design's adapters (docs/design/chrome.md, "Adapter plan") are still to
-// replace. Changed keys have no Chrome API, so they are not heard. The others
-// borrow the Firefox adapter's parts, the only file in src/adapters/chrome/
-// that may, until their tickets replace them: Copy URL (C8) and keys (C10).
+// replace. It borrows the Firefox adapter's keys, the only file in
+// src/adapters/chrome/ that may, until its ticket replaces it (C10). Changed
+// keys have no Chrome API, so they are not heard.
 
 import { COMMAND_BAR_COMMAND } from "../../core/command-bar/popup";
 import { FirefoxCommands } from "../firefox/commands";
-import { FirefoxCopyUrl } from "../firefox/copy-url";
 
 /**
  * Chrome has no commands.onChanged: a changed key is not heard. The command
@@ -21,5 +20,3 @@ export class ChromeCommands extends FirefoxCommands {
   }
 }
 
-/** Firefox's Copy URL, until the offscreen document (C8). */
-export class ChromeCopyUrl extends FirefoxCopyUrl {}
