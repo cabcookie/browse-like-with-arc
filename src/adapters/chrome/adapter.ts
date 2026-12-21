@@ -1,10 +1,11 @@
-// The Chrome adapter (ARC-138, ARC-140, ARC-141): the shared parts
-// (src/adapters/shared/), Spaces as tab groups, and stand-ins where the
-// Chrome design's adapters (docs/design/chrome.md, "Adapter plan") are still
-// to be built.
+// The Chrome adapter (ARC-138, ARC-140, ARC-141, ARC-144): the shared parts
+// (src/adapters/shared/), Spaces as tab groups, the side panel, and stand-ins
+// where the Chrome design's adapters (docs/design/chrome.md, "Adapter plan")
+// are still to be built.
 
 import { SharedAdapter } from "../shared/adapter";
 import { ChromeBookmarks } from "./bookmarks";
+import { ChromeSidePanel } from "./side-panel";
 import { SpaceGroups } from "./space-groups";
 import { ChromeCommandBar, ChromeCommands, ChromeCopyUrl, ChromeSearch } from "./stand-ins";
 import { ChromeTabs } from "./tabs";
@@ -23,4 +24,6 @@ export class ChromeAdapter extends SharedAdapter {
   readonly search = new ChromeSearch();
   readonly visits = new ChromeVisits(this.containers);
   readonly commandBar = new ChromeCommandBar();
+  /** Opens and closes the side panel on the toolbar button and its key; the core does not call it. */
+  readonly sidePanel = new ChromeSidePanel();
 }

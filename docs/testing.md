@@ -133,7 +133,24 @@ Pass the expression as a string: the `chrome` it names is the worker's, and the 
 
 Chrome fires an extension's keyboard commands only for real key presses on its window, and opens the side panel only on a user action. A test of either needs a headed Chrome on an X display, a window manager that gives Chrome's window the focus, and `xdotool` to press the keys, as the ARC-125 spike ran (`spikes/chrome/`). Such a test starts Chrome with `startChrome({ headed: true })`.
 
-They run in the same `chrome` CI job as the headless ones: that job runs `pnpm test:chrome` under Xvfb (`xvfb-run -a`), so a headed Chrome finds a display there. Starting a headed Chrome under Xvfb takes about one second, no more than a headless one. The first ticket with a key test adds openbox and `xdotool` to that job and to the harness. Locally, on Linux:
+They run in the same `chrome` CI job as the headless ones: that job installs openbox and `xdotool` and runs `pnpm test:chrome` under Xvfb (`xvfb-run -a`), so a headed Chrome finds a display there. Starting a headed Chrome under Xvfb takes about one second, no more than a headless one. A headed Chrome starts its own openbox and stops it on `close()`. Without an X display (no `DISPLAY`), as in a plain `pnpm gates`, the headed tests are skipped (`side-panel.chrome.test.ts`); the `chrome` job runs them on every pull request.
+
+What a headed Chrome adds to the harness (ARC-144):
+
+| Call or option | What it does |
+| --- | --- |
+| `press(keys)` | Brings Chrome's last window to the front and presses the keys for real through the X server, in `xdotool`'s names, such as `ctrl+shift+y`. |
+| `startChrome({ pinButton: true })` | Pins the extension's button to the toolbar, through Chrome's preference `extensions.pinned_extensions`, as the setup asks the user to. |
+| `clickToolbarButton({ panelOpen })` | Clicks the pinned button for real. It finds the button from the window's top right corner, at an offset measured for Playwright's Chromium 158, and the button sits further left while the side panel is open. After a Playwright update, measure again from a screenshot. |
+
+Any Chrome, headed or not (ARC-143):
+
+| Call or option | What it does |
+| --- | --- |
+| `startChrome({ continueWhereLeftOff: true })` | Sets Chrome's "Continue where you left off" (`session.restore_on_startup: 1`) in the profile. |
+| `restart()` | Quits Chrome and starts it again with the same profile; `context` is the new browser's afterwards. |
+
+Locally, on Linux:
 
 ```sh
 xvfb-run -a pnpm test:chrome

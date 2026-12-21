@@ -17,6 +17,7 @@ const browser = vi.hoisted(() => ({
   bookmarks: { getChildren: vi.fn(), create: vi.fn() },
   commands: { onCommand: { addListener: vi.fn() }, getAll: vi.fn() },
   runtime: { onMessage: { addListener: vi.fn() } },
+  sidePanel: { setPanelBehavior: vi.fn(), onOpened: { addListener: vi.fn() }, onClosed: { addListener: vi.fn() } },
   storage: {
     local: { get: vi.fn(), set: vi.fn(), remove: vi.fn() },
     session: { get: vi.fn(), set: vi.fn(), remove: vi.fn() },
@@ -36,6 +37,7 @@ beforeEach(() => {
   browser.storage.local.get.mockResolvedValue({});
   browser.storage.session.get.mockResolvedValue({});
   browser.tabGroups.query.mockResolvedValue([]);
+  browser.sidePanel.setPanelBehavior.mockResolvedValue(undefined);
 });
 
 /** Lets the adapter finish the work a listener started: it reads which group is whose first. */
