@@ -136,6 +136,16 @@ describe("a tab opened outside every group in Chrome (ARC-142)", () => {
     expect(await spaces.containerOf({ id: 8, groupId: 41 })).toBe(work);
   });
 
+  it("stays in a group it is in by now, and stays pinned", async () => {
+    const spaces = new SpaceGroups();
+    const work = await spaces.create("Work", "blue");
+
+    await spaces.join({ id: 7, windowId: 1, groupId: 77 }, work);
+    await spaces.join({ id: 8, windowId: 1, groupId: -1, pinned: true }, work);
+
+    expect(browser.tabs.group).not.toHaveBeenCalled();
+  });
+
   it("is left alone when it is pinned with Chrome's own pinning, or in an incognito window", async () => {
     const spaces = new SpaceGroups();
 

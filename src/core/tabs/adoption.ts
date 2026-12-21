@@ -3,7 +3,10 @@
 // original closed (GENESIS.md, requirement 9). A new tab on Firefox's new
 // tab page is opened again on that page in the Space's container, which makes
 // Cmd+T open a temporary tab of the active Space (requirement 2); the
-// extension's own new tab page counts as one (ARC-95). A setting turns it off.
+// extension's own new tab page counts as one (ARC-95). Where the browser can
+// put an open tab in a container, as Chrome's tab groups can, the tab is moved
+// there at once instead, whatever it shows, so nothing reloads (ARC-142). A
+// setting turns it off.
 
 import type { BrowserAdapter } from "../adapter";
 import { NO_NEW_TAB_PAGE, type NewTabAddress } from "../command-bar/new-tab";
@@ -102,7 +105,8 @@ export class Adoption {
 
   private opened(tab: OpenTab): void {
     if (tab.containerId !== undefined || this.closedEarly.has(tab.id)) return;
-    if (isBlank(tab.url)) this.waiting.add(tab.id);
+    if (this.adapter.tabList.join) void this.join(tab);
+    else if (isBlank(tab.url)) this.waiting.add(tab.id);
     else void this.adopt(tab);
   }
 
@@ -146,6 +150,17 @@ export class Adoption {
       this.swapping.delete(tab.id);
     }
     await this.adapter.tabList.remove(swap.left ? adopted.id : tab.id);
+  }
+
+  /** Moves the tab into the active Space's container, where the browser can (ARC-142). */
+  private async join(tab: OpenTab): Promise<void> {
+    const space = this.spaces.active();
+    if (!this.state().adoptTabs || !space) return;
+    try {
+      await this.adapter.tabList.join?.(tab.id, space.containerId);
+    } catch (error) {
+      console.warn("Browse-like-with-Arc: a tab could not be adopted and stays where it is", error);
+    }
   }
 
   private reopenedAt(url: string | undefined): { url?: string } {

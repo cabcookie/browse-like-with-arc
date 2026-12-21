@@ -1,9 +1,11 @@
 // Open tabs in Chrome, for the temporary tabs and adoption (ARC-141): a tab's
 // container is its group's Space, or none outside every group. A tab the
 // adapter opens is reported only once it is in its Space's group, so the core
-// never takes it for a tab outside every Space.
+// never takes it for a tab outside every Space. Adoption moves a tab into the
+// Space's group (ARC-142); a tab whose group changed is reported as moved.
 
 import type { NewTab, OpenTab, TabListAdapter } from "../../core/tabs/adapter";
+import { onUpdated } from "../shared/tab-updates";
 import { chromeApi, type ChromeTab } from "./chrome";
 import { UNGROUPED, type SpaceGroups } from "./space-groups";
 import { chromeTabUpdates } from "./tab-updates";
@@ -39,6 +41,10 @@ export class ChromeTabList implements TabListAdapter {
 
   async create({ containerId, ...details }: NewTab): Promise<OpenTab> {
     return this.toOpenTab(await this.groups.open(details, containerId));
+  }
+
+  async join(tabId: number, containerId: string): Promise<void> {
+    await this.groups.join(await chromeApi.tabs.get(tabId), containerId);
   }
 
   async remove(tabId: number): Promise<void> {
@@ -97,6 +103,10 @@ export class ChromeTabList implements TabListAdapter {
     const moved = (tabId: number) => void this.fresh(tabId).then((open) => open && listener(open));
     chromeApi.tabs.onMoved.addListener(moved);
     chromeApi.tabs.onAttached.addListener(moved);
+    // A tab put in a group, or taken out of one, changed its container.
+    onUpdated<ChromeTab>().addListener((tabId, changes) => {
+      if ("groupId" in changes) moved(tabId);
+    });
   }
 
   onRemoved(listener: (tabId: number) => void): void {
