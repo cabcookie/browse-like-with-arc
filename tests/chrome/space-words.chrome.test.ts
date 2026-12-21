@@ -27,8 +27,8 @@ it("shows the logins line in the New Space card and draws the dots in the groups
   expect(await hint.innerText()).toBe(
     "Spaces in Chrome share your logins. To keep logins apart, use a separate Chrome profile.",
   );
-  const turquoise = panel.locator(".dialog [role=radio][title='Turquoise']");
-  const background = () => turquoise.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const cyan = panel.locator(".dialog [role=radio][title='Cyan']");
+  const background = () => cyan.evaluate((element) => getComputedStyle(element).backgroundColor);
   expect(await background()).toBe("rgb(0, 123, 131)");
 
   await panel.emulateMedia({ colorScheme: "dark" });
