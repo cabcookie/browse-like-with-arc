@@ -1,7 +1,8 @@
-// The Chrome adapter (ARC-138, ARC-140, ARC-141, ARC-144, ARC-145): the shared
-// parts (src/adapters/shared/), Spaces as tab groups, the side panel, Copy URL
-// through an offscreen document, and stand-ins where the Chrome design's
-// adapters (docs/design/chrome.md, "Adapter plan") are still to be built.
+// The Chrome adapter (ARC-138, ARC-140, ARC-141, ARC-144, ARC-145, ARC-147,
+// ARC-151): the shared parts (src/adapters/shared/), Spaces as tab groups, the
+// side panel, Copy URL through an offscreen document, the command bar, and
+// keys only the user sets, as the Chrome design's adapters (docs/design/
+// chrome.md, "Adapter plan") plan them. It borrows nothing from Firefox's.
 
 import { SharedAdapter } from "../shared/adapter";
 import { ChromeBookmarks } from "./bookmarks";
@@ -11,8 +12,8 @@ import { ChromeSidePanel } from "./side-panel";
 import { SpaceGroups } from "./space-groups";
 import { ChromeFavicons } from "./favicons";
 import { ChromeCommandBar } from "./command-bar";
+import { ChromeCommands } from "./commands";
 import { ChromeSearch } from "./search";
-import { ChromeCommands } from "./stand-ins";
 import { ChromeTabs } from "./tabs";
 import { ChromeTabList } from "./tab-list";
 import { ChromeTabVisibility } from "./tab-visibility";

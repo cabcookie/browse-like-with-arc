@@ -85,10 +85,8 @@ describe("the adapters, split into shared and browser-specific parts (ARC-140)",
     expect(found).toEqual([]);
   });
 
-  it("borrow from src/adapters/firefox/ in Chrome only through chrome/stand-ins.ts, which later tickets replace", () => {
-    const found = filesIn("chrome").filter(
-      (file) => file !== "stand-ins.ts" && importedFolders(source("chrome", file)).includes("firefox"),
-    );
+  it("borrow nothing from src/adapters/firefox/ in Chrome, now that C10 replaced the last stand-in (ARC-147)", () => {
+    const found = filesIn("chrome").filter((file) => importedFolders(source("chrome", file)).includes("firefox"));
     expect(found).toEqual([]);
   });
 });

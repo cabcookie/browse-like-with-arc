@@ -18,7 +18,7 @@ vi.mock("wxt/browser", () => ({ browser }));
 
 const { ChromeCommandBar } = await import("../../src/adapters/chrome/command-bar");
 const { ChromeSearch } = await import("../../src/adapters/chrome/search");
-const { ChromeCommands } = await import("../../src/adapters/chrome/stand-ins");
+const { ChromeCommands } = await import("../../src/adapters/chrome/commands");
 
 type Listener = (...args: unknown[]) => unknown;
 const commandListeners = (): Listener[] => browser.commands.onCommand.addListener.mock.calls.map(([listener]) => listener as Listener);

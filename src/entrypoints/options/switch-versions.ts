@@ -15,7 +15,14 @@ interface ExportedSettings {
 }
 
 type ImportResult =
-  | { outcome: "imported"; spaces: number; leftOut: boolean }
+  | {
+      outcome: "imported";
+      spaces: number;
+      leftOut: boolean;
+      /** Only where the user sets keys on the browser's page (Chrome, ARC-147). */
+      shortcutsPage?: string;
+      keysToBind?: { description: string; shortcut: string }[];
+    }
   | { outcome: "damaged" }
   | { outcome: "newer" };
 
@@ -29,6 +36,15 @@ const channelLinkText = (channel: BuildChannel) =>
 const importedLine = (spaces: number) =>
   `Imported your settings and ${spaces} ${spaces === 1 ? "Space" : "Spaces"}.`;
 
+/** Chrome's lines naming the keys of the file the user is to set on its page (ARC-147). */
+function bindLines(page: string | undefined, keys: { description: string; shortcut: string }[]) {
+  if (page === undefined || keys.length === 0) return [];
+  return [
+    { text: `Chrome lets only you set keys. Set these on ${page}:`, error: false },
+    ...keys.map(({ description, shortcut }) => ({ text: `${description}: ${shortcut || "no key"}`, error: false })),
+  ];
+}
+
 /** What the line under Import settings… says for each answer of the core (frames 44 to 47). */
 function importLines(result: ImportResult): { text: string; error: boolean }[] {
   switch (result.outcome) {
@@ -38,6 +54,7 @@ function importLines(result: ImportResult): { text: string; error: boolean }[] {
         ...(result.leftOut
           ? [{ text: "Some settings in this file come from a newer version and were left out.", error: false }]
           : []),
+        ...bindLines(result.shortcutsPage, result.keysToBind ?? []),
       ];
     case "damaged":
       return [{ text: "This is not a settings file, or it is damaged. Nothing was changed.", error: true }];

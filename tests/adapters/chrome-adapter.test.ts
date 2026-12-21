@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BrowserAdapter } from "../../src/core/adapter";
 
 // The Chrome adapter (ARC-138, ARC-141): the shared parts, Spaces as tab
-// groups, and stand-ins for the rest. The `browser` object is a mock that
-// behaves as Chrome 158 does (docs/spikes/chrome.md, §6): tabs.onUpdated
+// groups, the side panel, Copy URL, the command bar and the keys. The
+// `browser` object is a mock that behaves as Chrome 158 does (docs/spikes/chrome.md, §6): tabs.onUpdated
 // takes no filter, and Chrome has no tabs.hide, no tabs.show, no
 // contextualIdentities and no commands.onChanged, but tab groups.
 const withoutFilter = () =>
@@ -154,7 +154,7 @@ describe("the Chrome adapter's Spaces, which have no container (ARC-141)", () =>
   });
 });
 
-describe("the Chrome adapter's stand-ins (ARC-140)", () => {
+describe("the Chrome adapter's keys (ARC-140, ARC-147)", () => {
   it("hears no key change, since Chrome has no commands.onChanged", () => {
     const { commands, commandBar } = chromeAdapter();
 
