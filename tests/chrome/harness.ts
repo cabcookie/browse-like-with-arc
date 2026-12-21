@@ -6,7 +6,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { chromium, type BrowserContext, type Worker } from "playwright";
+import { chromium, type BrowserContext, type Page, type Worker } from "playwright";
 
 /** The Chrome build, as `wxt build -b chrome` writes it (ARC-138). */
 export const CHROME_BUILD = resolve(import.meta.dirname, "..", "..", ".output", "chrome-mv3");
@@ -33,7 +33,10 @@ interface DeveloperPrivate {
   reload(id: string, options: { failQuietly: boolean }): Promise<void>;
 }
 
-declare const chrome: { developerPrivate: DeveloperPrivate };
+declare const chrome: {
+  developerPrivate: DeveloperPrivate;
+  runtime: { sendMessage(message: unknown): Promise<unknown> };
+};
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -49,6 +52,12 @@ export type Chrome = {
    * and returns what chrome://extensions knows about the new start.
    */
   report(): Promise<ExtensionReport>;
+  /**
+   * Sends a message to the core, as the side panel does, from an extension
+   * page the harness opens in a tab of its own on first use, and returns the
+   * core's answer.
+   */
+  sendToCore<T = unknown>(message: unknown): Promise<T>;
   /** Stops Chrome and deletes the profile. */
   close(): Promise<void>;
 };
@@ -95,9 +104,22 @@ export const startChrome = async ({ extensionDir = CHROME_BUILD, headed = false 
       return woken;
     };
 
+    // One extension page, opened on first use, that carries messages to the core.
+    let messenger: Promise<Page> | undefined;
+    const openMessenger = async () => {
+      const page = await context.newPage();
+      await page.goto(`${origin}sidepanel.html`);
+      return page;
+    };
+
     return {
       context,
       extensionId,
+      async sendToCore<T>(message: unknown) {
+        messenger ??= openMessenger();
+        const page = await messenger;
+        return page.evaluate((m) => chrome.runtime.sendMessage(m), message) as Promise<T>;
+      },
       async evaluateInWorker<T>(expression: string) {
         return (await worker()).evaluate(expression) as Promise<T>;
       },
