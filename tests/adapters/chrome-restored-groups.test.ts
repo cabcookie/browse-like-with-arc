@@ -79,6 +79,24 @@ describe("a Space's tab group after a Chrome restart (ARC-143)", () => {
     expect(await spaces.containerOf({ id: 1, groupId: 14 })).toBe("space:work");
   });
 
+  it("takes its Space's colour again where Chrome brought it back with another (ARC-160)", async () => {
+    browser.tabGroups.query.mockResolvedValue([group(14, "Work", "purple")]);
+    const spaces = new SpaceGroups();
+
+    await spaces.containerOf({ id: 1, groupId: 14 });
+
+    expect(browser.tabGroups.update.mock.calls).toEqual([[14, { color: "blue" }]]);
+  });
+
+  it("is left as it is where Chrome brought it back with its Space's colour", async () => {
+    browser.tabGroups.query.mockResolvedValue([group(11, "Work", "blue")]);
+    const spaces = new SpaceGroups();
+
+    await spaces.containerOf({ id: 1, groupId: 11 });
+
+    expect(browser.tabGroups.update).not.toHaveBeenCalled();
+  });
+
   it("is found in each window, one group per Space and window", async () => {
     browser.tabGroups.query.mockResolvedValue([group(15, "Work", "blue", 1), group(16, "Work", "blue", 2), group(17, "Work", "blue", 2)]);
     const spaces = new SpaceGroups();

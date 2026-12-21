@@ -239,6 +239,11 @@ export class SpaceGroups implements ContainerAdapter {
     const match = named.find(([, look]) => groupColor(look.color) === group.color) ?? named[0];
     if (!match) return false;
     owners[String(group.id)] = { spaceId: match[0], windowId: group.windowId };
+    // Chrome may have saved the group before the adapter coloured it, and the
+    // user's own recolouring already reached the Space (ARC-150): the Space's
+    // colour is the one to keep (ARC-160).
+    const color = groupColor(match[1].color);
+    if (group.color !== color) await chromeApi.tabGroups.update(group.id, { color }).catch(() => undefined);
     return true;
   }
 
