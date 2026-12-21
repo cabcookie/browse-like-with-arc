@@ -52,6 +52,15 @@ const openInGroup = (group: Group, active: boolean) =>
     return tab.id;
   })()`);
 
+/** Resolves once the condition holds, checking every 20 ms for up to 5 s. */
+const until = async (condition: () => Promise<boolean>) => {
+  for (let tries = 0; tries < 250; tries++) {
+    if (await condition()) return;
+    await new Promise((done) => setTimeout(done, 20));
+  }
+  throw new Error("The condition never held");
+};
+
 let work: Space;
 let home: Space;
 
@@ -82,7 +91,10 @@ it("expands the arriving Space's group, activates its tab last used and collapse
   if (!homeGroup) throw new Error("Home has no group");
   const lastUsed = await openInGroup(homeGroup, false);
   await switchTo(work);
+  // Activating a tab of another Space switches to it (ARC-107); the test waits
+  // for that switch before it switches back.
   await chrome.evaluateInWorker(`chrome.tabs.update(${lastUsed}, { active: true })`);
+  await until(async () => (await groupNamed("Work"))[0]?.collapsed === true);
   await switchTo(work);
 
   const byTitle = Object.fromEntries((await groups()).map((group) => [group.title, group]));

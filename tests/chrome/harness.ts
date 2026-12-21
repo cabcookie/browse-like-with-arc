@@ -55,7 +55,9 @@ export type Chrome = {
   /**
    * Sends a message to the core, as the side panel does, from an extension
    * page the harness opens in a tab of its own on first use, and returns the
-   * core's answer.
+   * core's answer. The page is the options page, not the side panel: Chrome
+   * runs an extension's pages in one process, so a side panel open in the
+   * harness would draw every change while the harness waits for the answer.
    */
   sendToCore<T = unknown>(message: unknown): Promise<T>;
   /** Stops Chrome and deletes the profile. */
@@ -108,7 +110,7 @@ export const startChrome = async ({ extensionDir = CHROME_BUILD, headed = false 
     let messenger: Promise<Page> | undefined;
     const openMessenger = async () => {
       const page = await context.newPage();
-      await page.goto(`${origin}sidepanel.html`);
+      await page.goto(`${origin}options.html`);
       return page;
     };
 
