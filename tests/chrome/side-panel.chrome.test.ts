@@ -142,8 +142,25 @@ describe.skipIf(!display)("the side panel in Chrome", () => {
     throw new Error("The extension did not hear that the panel opened");
   };
 
+  /**
+   * Resolves once the panels' keyboard focus stayed the same for 500 ms, at
+   * most after 3 s, as it has long before a person presses the key again. In
+   * CI, a key pressed while the focus still moved into the opening panel was
+   * lost (ARC-159); a person's second press comes later.
+   */
+  const focusSettled = async () => {
+    let last = JSON.stringify(await panelFocus());
+    let since = Date.now();
+    for (const start = Date.now(); Date.now() - start < 3000 && Date.now() - since < 500; ) {
+      await sleep(50);
+      const now = JSON.stringify(await panelFocus());
+      if (now !== last) [last, since] = [now, Date.now()];
+    }
+  };
+
   it("closes on the same key", async () => {
     await panelKnown();
+    await focusSettled();
     await chrome.press("ctrl+shift+y");
     await panelCount(0);
   });
