@@ -1,0 +1,6 @@
+# 2026-12-21 · ARC-164 · A stable tag builds the Chrome Web Store package, and the owner uploads it
+
+- Decided by: coding agent (ARC-164)
+- Why: the Chrome Web Store is the Chrome port's stable channel (GENESIS.md, "Releases and website"), and publishing there is the owner's, so a workflow of its own (`chrome-store.yml`) builds Chrome for a pushed stable tag `vX.Y.Z` on `release/X.Y`, checks that the manifest has the plain name and version and no `version_name`, `update_url`, `key` or `browser_specific_settings`, and attaches `browse-like-with-arc-X.Y.Z-chrome.zip` to the tag's release, creating a draft when the tag has none, so the owner writes the stable notes. It touches no Firefox build, step or file, and a dry run on every pull request shows a broken package before a tag exists
+- Instead of: uploading through the Chrome Web Store API, which needs store secrets and would publish without the owner; adding the step to the Beta workflow, whose packages carry "Beta" in their name and an X.Y.Z.N version, so a beta in the store waits for the owner's choice of beta or stable there; or a stable workflow for both browsers, which waits for the addons.mozilla.org ticket
+- Topics: chrome, releases

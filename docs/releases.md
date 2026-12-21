@@ -1,6 +1,6 @@
 # Releases
 
-The extension ships in three channels (GENESIS.md, "Releases and website"). This page says how the alpha and the beta channel work, step by step; stable follows a later ticket.
+The extension ships in three channels (GENESIS.md, "Releases and website"). This page says how the alpha and the beta channel work, step by step, and how a stable tag builds the Chrome Web Store package; stable on addons.mozilla.org follows a later ticket.
 
 ## Channels
 
@@ -130,3 +130,33 @@ ARC_RELEASE=$(node scripts/release/beta.mjs --next) pnpm build
 pnpm exec web-ext lint --self-hosted --source-dir .output/firefox-mv3
 node scripts/release/sign.mjs --dry-run --source-dir .output/firefox-mv3 --artifacts-dir web-ext-artifacts
 ```
+
+## The Chrome Web Store package
+
+The Chrome port's stable channel is the Chrome Web Store (GENESIS.md, "Releases and website"). Publishing there and the listing text are the owner's (GENESIS.md, "Reserved for the owner"), so no workflow uploads to the store and none gets a store secret: the release scripts only build the package the owner uploads (ARC-164).
+
+When pm pushes a stable tag `vX.Y.Z` that the owner approved, on `release/X.Y`, the Chrome Web Store workflow (`.github/workflows/chrome-store.yml`) runs:
+
+1. `scripts/release/store.mjs --tag` checks the tag and stops the run, saying why, when it is no stable tag, is not on `release/X.Y`, or names another X.Y.Z than `package.json`.
+2. `pnpm build:chrome` builds Chrome for the tag: "Browse-like-with-Arc", version `X.Y.Z`, no version name.
+3. `scripts/release/store.mjs --check` stops the run unless the manifest has that name and version and none of `version_name`, `update_url`, `key` or `browser_specific_settings`.
+4. `zip` packs the build folder as `browse-like-with-arc-X.Y.Z-chrome.zip`, with `manifest.json` at its root, as the store takes it.
+5. The zip is attached to the tag's GitHub release. When the tag has no release yet, the workflow creates a draft release with the zip; the owner writes the stable notes and publishes it. The website reads no draft (`scripts/release/site.mjs`).
+
+The workflow does not build, sign or release Firefox. A stable tag also ends the alphas and betas of X.Y.Z (above), so `package.json` on `main` must already name the next release.
+
+On every pull request the workflow runs dry for the X.Y.Z in `package.json` and attaches nothing. To build and check the package locally:
+
+```sh
+ARC_RELEASE=v0.3.0 pnpm build:chrome
+node scripts/release/store.mjs --check .output/chrome-mv3/manifest.json --version 0.3.0
+(cd .output/chrome-mv3 && zip -r -X ../../browse-like-with-arc-0.3.0-chrome.zip .)
+```
+
+### Uploading to the store (the owner)
+
+1. Download `browse-like-with-arc-X.Y.Z-chrome.zip` from the tag's GitHub release.
+2. In the Chrome Web Store Developer Console, choose the item (for the first release, "New item") and upload the zip as a new package. The store refuses a version that is not higher than the last one it took.
+3. Fill in or check the store listing, the privacy practices (single purpose, each permission's justification, the data-use answers) and the privacy policy URL, then submit the item for review.
+
+The store keeps the extension id it assigns on the first upload; every later version is uploaded to the same item.

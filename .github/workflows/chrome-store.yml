@@ -1,0 +1,73 @@
+# The Chrome Web Store package (ARC-164, GENESIS.md "Releases and website"):
+# the Chrome port's stable channel is the Chrome Web Store. When pm pushes a
+# stable tag vX.Y.Z that the owner approved, the plan checks it against its
+# branch release/X.Y and package.json (scripts/release/store.mjs) and stops
+# the run when one does not fit; then the job builds Chrome for that tag,
+# checks that the manifest is the stable one, zips the build folder as
+# browse-like-with-arc-X.Y.Z-chrome.zip and attaches it to the tag's GitHub
+# release, or to a new draft release when there is none yet. Publishing in
+# the store is the owner's (GENESIS.md, "Reserved for the owner"): the owner
+# uploads the zip in the Developer Console, so no step gets a store secret.
+#
+# On every pull request the same job runs dry for the X.Y.Z in package.json,
+# so a broken store package shows before a tag is pushed.
+name: Chrome Web Store
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+      - name: Plan the store package
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            node scripts/release/store.mjs --tag "$TAG" >> "$GITHUB_OUTPUT"
+          else
+            node scripts/release/store.mjs --dry-run >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install dependencies
+        run: |
+          npm install --global pnpm@10.28.0
+          pnpm install --frozen-lockfile
+      - name: Build for Chrome
+        env:
+          ARC_RELEASE: ${{ steps.plan.outputs.tag }}
+        run: pnpm build:chrome
+      - name: Check the manifest
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: node scripts/release/store.mjs --check .output/chrome-mv3/manifest.json --version "$VERSION"
+      - name: Package for Chrome
+        env:
+          ZIP: ${{ steps.plan.outputs.zip }}
+        working-directory: .output/chrome-mv3
+        run: zip -r -X "../../$ZIP" .
+      - name: Attach to the release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          ZIP: ${{ steps.plan.outputs.zip }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --clobber
+          else
+            gh release create "$TAG" "$ZIP" --verify-tag --draft --title "$TAG" --notes "The Chrome Web Store package of $TAG. The owner writes the stable notes and publishes the release."
+          fi
