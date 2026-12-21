@@ -47,6 +47,10 @@ export interface Chrome extends Shared {
     /** Chrome passes the tab the user pressed the key on, when there is one. */
     onCommand: Event<(name: string, tab?: ChromeTab) => void>;
   };
+  action: Shared["action"] & {
+    /** Sets the page the toolbar button opens as its popup; an empty one takes the popup off the button. */
+    setPopup(details: { popup: string }): Promise<void>;
+  };
   sidePanel: {
     /** Opens the panel in the window; only in response to a user action (spike §3). */
     open(options: { windowId: number }): Promise<void>;

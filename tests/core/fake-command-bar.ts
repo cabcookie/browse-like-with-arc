@@ -10,6 +10,8 @@ export class FakeCommandBar {
   mac = false;
   /** The address of the extension's new tab page (ARC-95). */
   newTabPage = "moz-extension://arc/newtab.html";
+  /** Whether the extension has a new tab page: Chrome keeps its own (ARC-151, docs/design/chrome.md choice 5). */
+  hasNewTabPage = true;
   /** The toolbar button's tooltip, once the extension set one. */
   tooltip: string | undefined;
   listeners: (() => void)[] = [];
@@ -56,8 +58,8 @@ export class FakeCommandBarAdapter implements CommandBarAdapter {
     return this.bar.mac;
   }
 
-  newTabPage(): string {
-    return this.bar.newTabPage;
+  newTabPage(): string | undefined {
+    return this.bar.hasNewTabPage ? this.bar.newTabPage : undefined;
   }
 
   async showOverlay(tabId: number): Promise<boolean> {
