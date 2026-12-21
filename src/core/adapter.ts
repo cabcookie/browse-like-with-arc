@@ -234,6 +234,8 @@ export interface BuildInfo {
 export interface PageAdapter {
   /** Opens the guided setup page in a new tab. */
   openSetupGuide(): Promise<void>;
+  /** Opens the browser's page where the user sets the extension's keys, where it has one (Chrome, ARC-149). */
+  openShortcutsPage?(): Promise<void>;
 }
 
 /** Searches with the browser's default search engine (ARC-50). */

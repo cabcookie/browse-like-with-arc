@@ -5,6 +5,7 @@
 
 import { SharedAdapter } from "../shared/adapter";
 import { ChromeBookmarks } from "./bookmarks";
+import { ChromePages } from "./pages";
 import { ChromeSidePanel } from "./side-panel";
 import { SpaceGroups } from "./space-groups";
 import { ChromeFavicons } from "./favicons";
@@ -15,6 +16,7 @@ import { ChromeTabVisibility } from "./tab-visibility";
 import { ChromeVisits } from "./visits";
 
 export class ChromeAdapter extends SharedAdapter {
+  override readonly pages = new ChromePages();
   readonly containers = new SpaceGroups();
   readonly bookmarks = new ChromeBookmarks();
   readonly tabs = new ChromeTabs(this.containers);
