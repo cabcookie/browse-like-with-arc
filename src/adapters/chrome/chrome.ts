@@ -1,6 +1,7 @@
 // The calls of Chrome's extension API that Firefox lacks and the Chrome
-// adapter uses (ARC-141): tab groups, and a tab's group. Typed after Chrome's
-// API docs, on top of the API both browsers have (src/adapters/shared/browser.ts).
+// adapter uses (ARC-141, ARC-144): tab groups, a tab's group, and the side
+// panel. Typed after Chrome's API docs, on top of the API both browsers have
+// (src/adapters/shared/browser.ts).
 
 import { browser } from "wxt/browser";
 import type { BrowserTab, Event, WebExtension } from "../shared/browser";
@@ -41,6 +42,18 @@ export interface Chrome extends Shared {
     onActivated: Event<(activeInfo: { tabId: number; windowId: number }) => void>;
     onMoved: Event<(tabId: number) => void>;
     onAttached: Event<(tabId: number) => void>;
+  };
+  commands: Omit<Shared["commands"], "onCommand"> & {
+    /** Chrome passes the tab the user pressed the key on, when there is one. */
+    onCommand: Event<(name: string, tab?: ChromeTab) => void>;
+  };
+  sidePanel: {
+    /** Opens the panel in the window; only in response to a user action (spike §3). */
+    open(options: { windowId: number }): Promise<void>;
+    close(options: { windowId: number }): Promise<void>;
+    setPanelBehavior(behavior: { openPanelOnActionClick: boolean }): Promise<void>;
+    onOpened: Event<(info: { windowId: number }) => void>;
+    onClosed: Event<(info: { windowId: number }) => void>;
   };
   tabGroups: {
     get(groupId: number): Promise<TabGroup>;

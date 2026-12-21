@@ -64,7 +64,7 @@ The sidebar becomes Chrome's side panel (`side_panel.default_path`, permission `
 **How it opens.**
 
 - **The key** of the suggested command "Open the sidebar" (Keys, below). A keyboard command counts as the user action that `sidePanel.open()` needs (spike §3: "Open with a key").
-- **The toolbar button.** `sidePanel.setPanelBehavior({ openPanelOnActionClick: true })` makes a click on the extension's button toggle the panel (spike §3, from the docs; the spike did not click it: **to verify in the build**). Chrome keeps extension buttons in its Extensions menu until the user pins one to the toolbar, so the setup's first step asks for that.
+- **The toolbar button.** `sidePanel.setPanelBehavior({ openPanelOnActionClick: true })` makes a click on the extension's button toggle the panel (verified in the build, ARC-144: a real click on the pinned button opens the panel, and a second click closes it). Chrome keeps extension buttons in its Extensions menu until the user pins one to the toolbar, so the setup's first step asks for that.
 - **Never by itself.** `sidePanel.open()` without a user action is refused (spike §3), so the panel cannot open at Chrome's start or in a new window.
 
 **Across tabs and windows.** The panel stays open, without reloading, while the user switches tabs (spike §3), and also across a Space switch. It belongs to one window: a second window has no panel until the user opens it there, with the same key or button (spike §3, "Every window"; frame `second-window`). A panel in the second window shows the same active Space, since the active Space is one for the whole browser, as in Firefox.

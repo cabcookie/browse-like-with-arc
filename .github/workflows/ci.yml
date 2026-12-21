@@ -99,6 +99,10 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
+      # The headed Chrome tests press real keys and click the toolbar
+      # (docs/testing.md, "Headed tests"): a window manager and xdotool.
+      - name: Install openbox and xdotool
+        run: sudo apt-get update && sudo apt-get install -y openbox xdotool
       - name: Chrome tests
         run: xvfb-run -a pnpm test:chrome
 

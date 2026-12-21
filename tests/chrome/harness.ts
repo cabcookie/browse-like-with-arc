@@ -3,6 +3,8 @@
 // Playwright's default headless browser (chromium_headless_shell) does not
 // load extensions; `channel: "chromium"` with `headless: true` does (ARC-125
 // spike, docs/spikes/chrome.md §6).
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -66,6 +68,18 @@ export type Chrome = {
    * `context` is the new browser's afterwards.
    */
   restart(): Promise<void>;
+  /**
+   * A real key press on Chrome's focused window, through the X server, such as
+   * "ctrl+shift+y" (xdotool's names); headed only. Brings the window to the
+   * front first, so the press reaches it.
+   */
+  press(keys: string): Promise<void>;
+  /**
+   * A real click on the extension's toolbar button in the focused window;
+   * headed, with `pinButton`, only. Say whether the window's side panel is
+   * open, which moves the button.
+   */
+  clickToolbarButton(options?: { panelOpen?: boolean }): Promise<void>;
   /** Stops Chrome and deletes the profile. */
   close(): Promise<void>;
 };
@@ -77,21 +91,72 @@ export type StartOptions = {
   headed?: boolean;
   /** Chrome's "Continue where you left off" setting: a restart reopens the last session's tabs (ARC-143). */
   continueWhereLeftOff?: boolean;
+  /** Pins the extension's button to the toolbar, as the setup's first step asks the user to (ARC-144). */
+  pinButton?: boolean;
 };
 
+/**
+ * The id Chrome gives an unpacked extension: the first 32 hex digits of the
+ * SHA-256 of its directory's path, written with the letters a to p.
+ */
+const unpackedExtensionId = (dir: string) =>
+  [...createHash("sha256").update(resolve(dir)).digest("hex").slice(0, 32)]
+    .map((digit) => String.fromCharCode(97 + parseInt(digit, 16)))
+    .join("");
+
 const WORKER_TIMEOUT_MS = 15_000;
+
+/**
+ * A window manager on the X display, which a headed Chrome needs to get the
+ * keyboard focus (docs/testing.md, "Headed tests"). Each headed Chrome starts
+ * its own and stops it on close(); where the display has one already, openbox
+ * leaves it and ends.
+ */
+const startWindowManager = (): ChildProcess => {
+  const manager = spawn("openbox", [], { stdio: "ignore" });
+  manager.on("error", () => {});
+  return manager;
+};
+
+/** Brings the last Chrome window to the front through the window manager, so X key presses reach it; returns its X id. */
+const focusChrome = () => {
+  const ids = execFileSync("xdotool", ["search", "--onlyvisible", "--class", "chrom"], { encoding: "utf8" })
+    .trim()
+    .split("\n");
+  const id = ids.at(-1)!;
+  execFileSync("xdotool", ["windowactivate", "--sync", id]);
+  return id;
+};
+
+/**
+ * Where the extension's pinned button is in Chrome's window, from the
+ * window's top right corner: left of the Extensions menu, in the toolbar
+ * (Playwright's Chromium 158 on Linux, ARC-144). Playwright pins Chromium's
+ * version, so the layout stays until Playwright is updated. While the side
+ * panel is open, Chrome shows its own side panel button there too, and the
+ * extension's button moves 35 px to the left.
+ */
+const PINNED_BUTTON = { fromRight: 154, fromRightWithPanel: 189, fromTop: 63 };
 
 /** Starts Chrome with a fresh profile and the extension, and resolves once its service worker runs. */
 export const startChrome = async ({
   extensionDir = CHROME_BUILD,
   headed = false,
   continueWhereLeftOff = false,
+  pinButton = false,
 }: StartOptions = {}): Promise<Chrome> => {
   const profile = mkdtempSync(join(tmpdir(), "arc-chrome-"));
   if (continueWhereLeftOff) {
     // Chrome's preference for "Continue where you left off" (1: restore the last session).
     mkdirSync(join(profile, "Default"));
     writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify({ session: { restore_on_startup: 1 } }));
+  }
+  if (pinButton) {
+    mkdirSync(join(profile, "Default"), { recursive: true });
+    writeFileSync(
+      join(profile, "Default", "Preferences"),
+      JSON.stringify({ extensions: { pinned_extensions: [unpackedExtensionId(extensionDir)] } }),
+    );
   }
   const launch = () =>
     chromium.launchPersistentContext(profile, {
@@ -106,6 +171,7 @@ export const startChrome = async ({
         "--disable-sync",
       ],
     });
+  const windowManager = headed ? startWindowManager() : undefined;
   let context = await launch();
   try {
     const first =
@@ -176,13 +242,37 @@ export const startChrome = async ({
         await extensions.close();
         return report;
       },
+      async press(keys: string) {
+        if (!headed) throw new Error("press() needs startChrome({ headed: true })");
+        focusChrome();
+        execFileSync("xdotool", ["key", "--clearmodifiers", keys]);
+        await sleep(300);
+      },
+      async clickToolbarButton({ panelOpen = false } = {}) {
+        if (!headed || !pinButton) throw new Error("clickToolbarButton() needs startChrome({ headed: true, pinButton: true })");
+        const id = focusChrome();
+        const geometry = execFileSync("xdotool", ["getwindowgeometry", "--shell", id], { encoding: "utf8" });
+        const width = Number(/WIDTH=(\d+)/.exec(geometry)?.[1]);
+        execFileSync("xdotool", [
+          "mousemove",
+          "--window",
+          id,
+          String(width - (panelOpen ? PINNED_BUTTON.fromRightWithPanel : PINNED_BUTTON.fromRight)),
+          String(PINNED_BUTTON.fromTop),
+          "click",
+          "1",
+        ]);
+        await sleep(300);
+      },
       async close() {
         await context.close().catch(() => {});
+        windowManager?.kill();
         rmSync(profile, { recursive: true, force: true });
       },
     };
   } catch (error) {
     await context.close().catch(() => {});
+    windowManager?.kill();
     rmSync(profile, { recursive: true, force: true });
     throw error;
   }
