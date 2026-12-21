@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Chrome's offscreen document for Copy URL (ARC-145); Firefox has no
+         offscreen documents and writes the clipboard from its background
+         script, so its build has no such page. -->
+    <meta name="manifest.include" content="['chrome']" />
+    <title>Browse-like-with-Arc clipboard</title>
+  </head>
+  <body>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

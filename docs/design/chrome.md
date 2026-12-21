@@ -107,14 +107,14 @@ The setup step reads `commands.getAll()` and shows next to each command whether 
 
 ## Copy URL
 
-**An offscreen document writes the clipboard** (permission `offscreen`, reason `CLIPBOARD`). On the copy key the worker reads the active tab's URL, opens the offscreen document if it is not open, and sends it the URL; the document writes it and the worker closes it. The side panel shows "Link copied" under its copy button when it is open (sidebar.md, frame 6).
+**An offscreen document writes the clipboard** (permission `offscreen`, reason `CLIPBOARD`). On the copy key the worker reads the active tab's URL, opens the offscreen document if it is not open, and sends it the URL; the document writes it and stays open for the next copy (ARC-145). The side panel shows "Link copied" under its copy button when it is open (sidebar.md, frame 6).
 
 Why not the other ways:
 
 - **The worker cannot:** `navigator.clipboard.writeText()` there fails with "Write permission denied" (spike §6).
 - **The side panel can only while it is open,** and only in its own window (spike §3). The copy key is a Must (requirement 7) and must work with the panel closed. So the panel writes only for its own copy button, as the Firefox sidebar does today (ARC-38), and the key goes through the offscreen document.
 
-How the offscreen page writes is **to verify in the build**: Chrome's docs show `document.execCommand("copy")` on a text field for this case, because the offscreen page never has the focus that `navigator.clipboard` asks for. The build also measures the time from key press to clipboard against principle 5's 100 ms, opening the document once and keeping it while the worker runs if a fresh one is slower.
+How the offscreen page writes, as seen in the build (ARC-145): `navigator.clipboard.writeText()` fails there with "Document is not focused", and `document.execCommand("copy")` on a text field, as Chrome's docs show for this case, works only with the `clipboardWrite` permission, which waits for the owner (ARC-157). The document opens on the first copy and stays open while Chrome keeps it, so later copies wait for no new document; the PR measures the time from key press to clipboard against principle 5's 100 ms.
 
 ## The guided setup for Chrome
 
@@ -222,6 +222,7 @@ The Chrome build is the same WXT project built with `-b chrome` (spike §6), wit
 | `search` | The address field's search with the default engine: Chrome's `search.query` (spike §6) | ARC-34 |
 | `sidePanel` | The sidebar (requirement 1; spike §3) | ARC-132 |
 | `offscreen` | Copy URL's clipboard write (requirement 7; spike §6) | ARC-132 |
+| `clipboardWrite` | The offscreen document's `execCommand("copy")` for Copy URL: without a user action in the document, Chrome copies only with it (seen in the build, ARC-145) | waits for the owner, ARC-157 |
 | `favicon` | A closed pinned entry's and a visited page's favicon through `_favicon/` (spike §5), turned into a small data: image as ARC-68 and ARC-100 keep them | ARC-132 |
 
 `host_permissions: <all_urls>` is the Firefox build's, for `scripting` (ARC-75). `minimum_chrome_version` 134 is the oldest Chrome that has everything the plan uses: `bookmarks` `folderType` (134, spike §5), `action.openPopup` (127, API docs), `tabs.lastAccessed` (121, API docs), `sidePanel.open` (116, spike §3). Only Chrome 158 was run (spike, "How it was tested"); older versions are **to verify in the build** if the owner wants them tested.

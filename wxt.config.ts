@@ -71,7 +71,20 @@ const chromeManifest = () => {
         ]),
       ),
     },
-    permissions: ["bookmarks", "tabs", "tabGroups", "storage", "scripting", "search", "sidePanel", "offscreen", "favicon"],
+    permissions: [
+      "bookmarks",
+      "tabs",
+      "tabGroups",
+      "storage",
+      "scripting",
+      "search",
+      "sidePanel",
+      "offscreen",
+      "favicon",
+      // The offscreen document's execCommand("copy") for Copy URL (ARC-145);
+      // waits for the owner's approval.
+      "clipboardWrite",
+    ],
     host_permissions: ["<all_urls>"],
     web_accessible_resources: [{ resources: ["overlay.html"], matches: ["<all_urls>"] }],
   };
