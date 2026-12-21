@@ -29,6 +29,11 @@
   };
 </script>
 
+<svelte:head>
+  <!-- The tab's title is the heading's words, Chrome's in the Chrome build (ARC-161). -->
+  <title>{WORDS.title}</title>
+</svelte:head>
+
 <main>
   <h1>{WORDS.title}</h1>
   {#if ended || !step}
