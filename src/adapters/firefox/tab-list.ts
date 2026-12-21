@@ -3,6 +3,7 @@
 import { browser } from "wxt/browser";
 import type { NewTab, OpenTab, TabListAdapter } from "../../core/tabs/adapter";
 import { firefox } from "./firefox";
+import { firefoxTabUpdates, type ListenToTabUpdates } from "./tab-updates";
 
 /** Firefox's default cookie store: a tab outside every container. */
 const DEFAULT_CONTAINER = "firefox-default";
@@ -39,10 +40,6 @@ interface FirefoxTabsApi {
   update(tabId: number, changes: { active: true } | { url: string }): Promise<FirefoxTab>;
   onActivated: Event<(activeInfo: { tabId: number; windowId: number }) => void>;
   onCreated: Event<(tab: FirefoxTab) => void>;
-  onUpdated: Event<
-    (tabId: number, changes: { status?: string }, tab: FirefoxTab) => void,
-    { properties: ("url" | "title" | "favIconUrl" | "status")[] }
-  >;
   onMoved: Event<(tabId: number) => Promise<void>>;
   onAttached: Event<(tabId: number) => Promise<void>>;
   onRemoved: Event<(tabId: number) => void>;
@@ -65,6 +62,8 @@ const toOpenTab = (tab: FirefoxTab): OpenTab => ({
 });
 
 export class FirefoxTabList implements TabListAdapter {
+  constructor(private readonly updates: ListenToTabUpdates = firefoxTabUpdates) {}
+
   async all(): Promise<OpenTab[]> {
     return (await tabs.query({})).map(toOpenTab);
   }
@@ -110,18 +109,13 @@ export class FirefoxTabList implements TabListAdapter {
   }
 
   onUpdated(listener: (tab: OpenTab) => void): void {
-    tabs.onUpdated.addListener((_tabId, _changes, tab) => listener(toOpenTab(tab)), {
-      properties: ["url", "title", "favIconUrl"],
-    });
+    this.updates<FirefoxTab>(["url", "title", "favIconUrl"], (_tabId, _changes, tab) => listener(toOpenTab(tab)));
   }
 
   onLoaded(listener: (tabId: number) => void): void {
-    tabs.onUpdated.addListener(
-      (tabId, changes) => {
-        if (changes.status === "complete") listener(tabId);
-      },
-      { properties: ["status"] },
-    );
+    this.updates(["status"], (tabId, changes) => {
+      if (changes.status === "complete") listener(tabId);
+    });
   }
 
   onMoved(listener: (tab: OpenTab) => void): void {

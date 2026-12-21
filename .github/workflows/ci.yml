@@ -47,6 +47,14 @@ jobs:
             "https://download.mozilla.org/?product=firefox-${FIREFOX_RELEASE}-ssl&os=linux64&lang=en-US" \
             | sudo tar -xJ -C /opt
           "$FIREFOX" --version
+      # The gate runs the Chrome tests too (ARC-138), on the same cached
+      # Chromium as the chrome job.
+      - uses: actions/cache@v4.2.3
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
       - name: Gate
         run: pnpm gates
 

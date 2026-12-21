@@ -25,8 +25,9 @@ describe("the Chrome tests (ARC-139)", () => {
     expect(pkg.devDependencies.playwright).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
-  it("run with pnpm test:chrome and a Vitest config of their own, one file at a time", async () => {
-    expect(pkg.scripts["test:chrome"]).toBe("vitest run --config vitest.chrome.config.ts");
+  it("run with pnpm test:chrome on a fresh Chrome build (ARC-138) and a Vitest config of their own, one file at a time", async () => {
+    expect(pkg.scripts["build:chrome"]).toBe("wxt build -b chrome");
+    expect(pkg.scripts["test:chrome"]).toBe("pnpm build:chrome && vitest run --config vitest.chrome.config.ts");
     const { default: chrome } = await import("../vitest.chrome.config");
     expect(chrome.test?.include).toEqual(["tests/chrome/**/*.chrome.test.ts"]);
     expect(chrome.test?.fileParallelism).toBe(false);
@@ -43,6 +44,15 @@ describe("the Chrome tests (ARC-139)", () => {
     expect(chrome).toMatch(/path: ~\/\.cache\/ms-playwright$/m);
     expect(chrome).toMatch(/run: pnpm exec playwright install --with-deps chromium$/m);
     expect(chrome).toMatch(/run: xvfb-run -a pnpm test:chrome$/m);
+  });
+
+  // docs/design/chrome.md, "Build and tests": pnpm gates builds and tests
+  // both browsers, so no PR breaks either (ARC-138).
+  it("run in the CI gates job too, which installs Playwright's Chromium for them", () => {
+    const gates = job("gates");
+    expect(gates).toMatch(/path: ~\/\.cache\/ms-playwright$/m);
+    expect(gates).toMatch(/run: pnpm exec playwright install --with-deps chromium$/m);
+    expect(gates.indexOf("playwright install")).toBeLessThan(gates.indexOf("run: pnpm gates"));
   });
 
   it("are described in docs/testing.md: the command, the harness and where the headed tests run", () => {

@@ -3,30 +3,22 @@
 // ARC-101). Firefox's history is never read.
 
 import type { PageVisit, TabFavicon, VisitAdapter } from "../../core/visits/adapter";
-import { firefox, type FirefoxTab } from "./firefox";
+import type { FirefoxTab } from "./firefox";
+import { firefoxTabUpdates, type ListenToTabUpdates } from "./tab-updates";
 
 /** Firefox's default cookie store: a tab outside every container. */
 const DEFAULT_CONTAINER = "firefox-default";
 
 type UpdatedTab = FirefoxTab & { status?: string; favIconUrl?: string };
 
-interface UpdatedEvent<P extends "status" | "favIconUrl"> {
-  addListener(
-    listener: (tabId: number, changes: { [K in P]?: string }, tab: UpdatedTab) => void,
-    filter: { properties: [P] },
-  ): void;
-}
-
-const onUpdated = <P extends "status" | "favIconUrl">(): UpdatedEvent<P> =>
-  (firefox.tabs as unknown as { onUpdated: UpdatedEvent<P> }).onUpdated;
-
 const containerOf = (tab: UpdatedTab): string | undefined =>
   tab.cookieStoreId === undefined || tab.cookieStoreId === DEFAULT_CONTAINER ? undefined : tab.cookieStoreId;
 
 export class FirefoxVisits implements VisitAdapter {
+  constructor(private readonly updates: ListenToTabUpdates = firefoxTabUpdates) {}
+
   onVisited(listener: (visit: PageVisit) => void): void {
-    onUpdated<"status">().addListener(
-      (tabId, changes, tab) => {
+    this.updates<UpdatedTab>(["status"], (tabId, changes, tab) => {
         if (changes.status !== "complete" || tab.url === undefined) return;
         listener({
           tabId,
@@ -36,14 +28,11 @@ export class FirefoxVisits implements VisitAdapter {
           private: tab.incognito === true,
           ...(tab.favIconUrl === undefined ? {} : { favIconUrl: tab.favIconUrl }),
         });
-      },
-      { properties: ["status"] },
-    );
+    });
   }
 
   onFavicon(listener: (change: TabFavicon) => void): void {
-    onUpdated<"favIconUrl">().addListener(
-      (tabId, changes, tab) => {
+    this.updates<UpdatedTab>(["favIconUrl"], (tabId, changes, tab) => {
         if (changes.favIconUrl === undefined || tab.url === undefined) return;
         listener({
           tabId,
@@ -52,8 +41,6 @@ export class FirefoxVisits implements VisitAdapter {
           private: tab.incognito === true,
           favIconUrl: changes.favIconUrl,
         });
-      },
-      { properties: ["favIconUrl"] },
-    );
+    });
   }
 }

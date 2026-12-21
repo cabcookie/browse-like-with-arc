@@ -37,7 +37,48 @@ const spaceKeyCommands = () =>
     ]),
   );
 
-// The Firefox build, Manifest V3 (factory/decisions, ARC-1).
+/**
+ * The Chrome manifest (ARC-138), as docs/design/chrome.md, "The Chrome
+ * manifest", lists it. Chrome refuses more than four suggested keys, so it
+ * suggests only the two Chrome assigned in the spike, and the user binds the
+ * rest on chrome://extensions/shortcuts (ARC-131). Firefox's
+ * contextualIdentities and tabHide are unknown to Chrome, cookies only opened
+ * tabs in a container and clipboardWrite served Firefox ESR; sidePanel,
+ * tabGroups, offscreen and favicon are approved in ARC-132.
+ */
+const chromeManifest = () => {
+  const current = release();
+  const channel = current && CHANNELS[current.channel];
+  return {
+    name: channel ? channel.name : NAME,
+    description: "Brings the Arc browser's sidebar workflow to Chrome.",
+    ...(current && { version: current.version }),
+    minimum_chrome_version: "134",
+    commands: {
+      "open-side-panel": {
+        description: "Open the sidebar",
+        suggested_key: { default: "Ctrl+Shift+Y", mac: "Command+Shift+Y" },
+      },
+      [COPY_URL_COMMAND]: {
+        description: "Copy the current URL",
+        suggested_key: { default: "Alt+Shift+Y" },
+      },
+      [COMMAND_BAR_COMMAND]: { description: "Open the command bar" },
+      ...Object.fromEntries(
+        Array.from({ length: SPACE_KEY_COUNT }, (_, i) => i + 1).map((n) => [
+          spaceKeyCommand(n),
+          { description: `Switch to Space ${n}` },
+        ]),
+      ),
+    },
+    permissions: ["bookmarks", "tabs", "tabGroups", "storage", "scripting", "search", "sidePanel", "offscreen", "favicon"],
+    host_permissions: ["<all_urls>"],
+    web_accessible_resources: [{ resources: ["overlay.html"], matches: ["<all_urls>"] }],
+  };
+};
+
+// The Firefox build, Manifest V3 (factory/decisions, ARC-1), and the Chrome
+// build of `pnpm build:chrome` (ARC-138).
 export default defineConfig({
   srcDir: "src",
   modules: ["@wxt-dev/module-svelte"],
@@ -50,7 +91,8 @@ export default defineConfig({
   vite: () => ({
     define: { __ARC_CHANNEL__: JSON.stringify(release()?.channel ?? "development") },
   }),
-  manifest: () => {
+  manifest: ({ browser }) => {
+    if (browser === "chrome") return chromeManifest();
     const current = release();
     const channel = current && CHANNELS[current.channel];
     return {
@@ -121,7 +163,15 @@ export default defineConfig({
     };
   },
   hooks: {
-    "build:manifestGenerated": (_wxt, manifest) => {
+    "build:manifestGenerated": (wxt, manifest) => {
+      if (wxt.config.browser === "chrome") {
+        // The toolbar button will open the side panel, not the command bar's
+        // popup, and Chrome keeps its own new tab page (docs/design/chrome.md,
+        // choice 5). WXT adds both from the entrypoints.
+        manifest.action = { default_title: manifest.name };
+        delete manifest.chrome_url_overrides;
+        delete manifest.browser_specific_settings;
+      }
       // WXT takes the sidebar's title from its page's <title>; it carries the
       // add-on's name, with the stage in alpha and beta (ARC-29).
       if (manifest.sidebar_action) manifest.sidebar_action.default_title = manifest.name;
