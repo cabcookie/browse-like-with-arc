@@ -26,6 +26,10 @@ it("shows Chrome's heading and the first of its seven steps in a development bui
   expect(await setup.locator("figure").count()).toBe(0);
 });
 
+it("names Chrome in the tab's title too (ARC-161)", async () => {
+  expect(await setup.title()).toBe("Set up Chrome for Browse-like-with-Arc");
+});
+
 it("lists in Bind your keys the Space keys, none set yet, and not the keys Chrome already assigned", async () => {
   await next();
   await next();
