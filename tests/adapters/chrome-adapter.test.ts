@@ -13,7 +13,7 @@ const withoutFilter = () =>
 
 const browser = vi.hoisted(() => ({
   tabs: { onUpdated: { addListener: vi.fn() }, query: vi.fn() },
-  tabGroups: { onRemoved: { addListener: vi.fn() }, query: vi.fn(), update: vi.fn() },
+  tabGroups: { onCreated: { addListener: vi.fn() }, onRemoved: { addListener: vi.fn() }, query: vi.fn(), update: vi.fn() },
   bookmarks: { getChildren: vi.fn(), create: vi.fn() },
   commands: { onCommand: { addListener: vi.fn() }, getAll: vi.fn() },
   runtime: { onMessage: { addListener: vi.fn() } },
@@ -35,6 +35,7 @@ beforeEach(() => {
   browser.tabs.onUpdated.addListener = withoutFilter();
   browser.storage.local.get.mockResolvedValue({});
   browser.storage.session.get.mockResolvedValue({});
+  browser.tabGroups.query.mockResolvedValue([]);
 });
 
 /** Lets the adapter finish the work a listener started: it reads which group is whose first. */
