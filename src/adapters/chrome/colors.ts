@@ -18,3 +18,7 @@ const GROUP_COLORS: Record<SpaceColor, GroupColor> = {
 };
 
 export const groupColor = (color: SpaceColor): GroupColor => GROUP_COLORS[color];
+
+/** A group's colour as the Space's: the one Space colour that maps to it. */
+export const spaceColor = (color: GroupColor): SpaceColor =>
+  (Object.keys(GROUP_COLORS) as SpaceColor[]).find((space) => GROUP_COLORS[space] === color) ?? "blue";

@@ -60,6 +60,7 @@ export interface Chrome extends Shared {
     query(filter: Record<string, never>): Promise<TabGroup[]>;
     update(groupId: number, changes: { title?: string; color?: GroupColor; collapsed?: boolean }): Promise<TabGroup>;
     onCreated: Event<(group: TabGroup) => void>;
+    onUpdated: Event<(group: TabGroup) => void>;
     onRemoved: Event<(group: TabGroup) => void>;
   };
 }

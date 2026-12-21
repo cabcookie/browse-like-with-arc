@@ -35,6 +35,13 @@ export interface ContainerAdapter {
   update(id: string, changes: { name?: string; color?: SpaceColor }): Promise<void>;
   remove(id: string): Promise<void>;
   exists(id: string): Promise<boolean>;
+  /**
+   * Registers a listener for each container whose tabs the user opened in the
+   * browser's own UI: a click on a collapsed group's chip in Chrome (ARC-150).
+   */
+  onOpened?(listener: (containerId: string) => void): void;
+  /** Registers a listener for each container the user renamed or recoloured in the browser's own UI (Chrome, ARC-150). */
+  onChanged?(listener: (containerId: string, changes: { name?: string; color?: SpaceColor }) => void): void;
 }
 
 /** A bookmark, folder or separator, with its children when it is a folder. */
@@ -154,6 +161,8 @@ export interface TabAdapter {
   onRemoved(listener: (tabId: number) => void): void;
   /** Registers a listener for every tab whose URL or title changes, with the tab as it is now. */
   onUpdated(listener: (tab: Tab) => void): void;
+  /** Registers a listener for each tab the user moved into another container: dragged to another group in Chrome (ARC-150). */
+  onContainerChanged?(listener: (tab: Tab) => void): void;
 }
 
 /** The extension's local storage (`storage.local` in Firefox). */

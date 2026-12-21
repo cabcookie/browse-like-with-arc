@@ -97,6 +97,12 @@ export class Pinned {
       void this.serial(() => this.unbind((b) => b.tabId === tabId));
     });
     adapter.tabs.onUpdated((tab) => void this.serial(() => this.follow(tab)));
+    // A bound tab the user moved into another Space's group, or out of every
+    // group, loses its binding; its entry stays and shows as closed (ARC-150,
+    // docs/design/chrome.md choice 3).
+    adapter.tabs.onContainerChanged?.((tab) => {
+      void this.serial(() => this.unbind((b) => b.tabId === tab.id && b.containerId !== tab.containerId));
+    });
   }
 
   /** Registers a listener for every change of the tree: a bookmark, or a binding. */

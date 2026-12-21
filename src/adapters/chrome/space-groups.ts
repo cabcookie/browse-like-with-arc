@@ -8,12 +8,14 @@
 // stop in between (spike §6). After a Chrome restart, storage.session is
 // empty and Chrome's restored groups have new ids: each is matched to the
 // Space whose name is its title, and by colour where two Spaces share a name
-// (ARC-143, docs/design/chrome.md "Chrome restart").
+// (ARC-143, docs/design/chrome.md "Chrome restart"). The user's own changes
+// to a Space's group in the tab strip are reported to the core: a collapsed
+// group opened, and a new title or colour (ARC-150).
 
 import type { ContainerAdapter, SpaceColor } from "../../core/adapter";
 import { webExtension } from "../shared/browser";
 import { chromeApi, NO_GROUP, type ChromeTab, type TabGroup } from "./chrome";
-import { groupColor } from "./colors";
+import { groupColor, spaceColor } from "./colors";
 
 /** The prefix of a Space's id in Chrome. */
 const SPACE_ID = "space:";
@@ -60,6 +62,48 @@ export class SpaceGroups implements ContainerAdapter {
     chromeApi.tabGroups.onRemoved.addListener((group) => {
       void this.forgetGroups((owner, groupId) => groupId === String(group.id));
     });
+  }
+
+  /** Reports each Space's group that is open now, as after the user clicked its collapsed chip. */
+  onOpened(listener: (containerId: string) => void): void {
+    chromeApi.tabGroups.onUpdated.addListener((reported) => {
+      void this.ownerOf(reported).then((owned) => owned && !owned.group.collapsed && listener(owned.spaceId));
+    });
+  }
+
+  /**
+   * Reports each Space's group whose title or colour now differs from the
+   * Space's: the user renamed or recoloured it. The adapter's own changes set
+   * the Space's look first, so they report nothing.
+   */
+  onChanged(listener: (containerId: string, changes: { name?: string; color?: SpaceColor }) => void): void {
+    chromeApi.tabGroups.onUpdated.addListener((reported) => {
+      void (async () => {
+        const owned = await this.ownerOf(reported);
+        const look = owned && (await this.spaceLooks())[owned.spaceId];
+        if (!owned || !look) return;
+        const { spaceId, group } = owned;
+        const changes = {
+          ...(group.title && group.title !== look.name ? { name: group.title } : {}),
+          ...(group.color !== groupColor(look.color) ? { color: spaceColor(group.color) } : {}),
+        };
+        if (Object.keys(changes).length > 0) listener(spaceId, changes);
+      })();
+    });
+  }
+
+  /**
+   * The Space whose group this is, and the group as it is now, once the
+   * groupings in progress are done. A report comes with the group as it was:
+   * one sent while the adapter named a new group has Chrome's own colour and
+   * no title, and one sent before the core collapsed a group has it open.
+   */
+  private async ownerOf(reported: TabGroup): Promise<{ spaceId: string; group: TabGroup } | undefined> {
+    await this.queue;
+    const spaceId = (await this.groupOwners())[String(reported.id)]?.spaceId;
+    if (!spaceId) return undefined;
+    const group = await chromeApi.tabGroups.get(reported.id).catch(() => undefined);
+    return group && { spaceId, group };
   }
 
   async create(name: string, color: SpaceColor): Promise<string> {

@@ -31,6 +31,7 @@ import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
 import { isOpenShortcutsPageRequest, isSetupKeysRequest, setupKeys } from "./setup-keys";
 import { followSelectedTabs } from "./spaces/follow-tab";
+import { followStripMoves } from "./spaces/strip-moves";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
 import { FolderState } from "./sidebar/folders";
@@ -153,6 +154,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
   followSelectedTabs(adapter, spaces, ready, () => broadcast.changed());
+  followStripMoves(adapter, spaces, ready, () => broadcast.changed());
   // A closed entry keeps the favicon its bound tab last showed (ARC-68); a
   // burst of tab changes keeps them once.
   let keeping = false;
