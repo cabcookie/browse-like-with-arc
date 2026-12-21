@@ -3,7 +3,7 @@
 // Playwright's default headless browser (chromium_headless_shell) does not
 // load extensions; `channel: "chromium"` with `headless: true` does (ARC-125
 // spike, docs/spikes/chrome.md §6).
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, type BrowserContext, type Page, type Worker } from "playwright";
@@ -60,6 +60,12 @@ export type Chrome = {
    * harness would draw every change while the harness waits for the answer.
    */
   sendToCore<T = unknown>(message: unknown): Promise<T>;
+  /**
+   * Quits Chrome and starts it again with the same profile, as the user would;
+   * with `continueWhereLeftOff`, Chrome reopens the tabs of the last session.
+   * `context` is the new browser's afterwards.
+   */
+  restart(): Promise<void>;
   /** Stops Chrome and deletes the profile. */
   close(): Promise<void>;
 };
@@ -69,25 +75,38 @@ export type StartOptions = {
   extensionDir?: string;
   /** A headed Chrome on the X display, for real key presses and the side panel's user action; run it under Xvfb. */
   headed?: boolean;
+  /** Chrome's "Continue where you left off" setting: a restart reopens the last session's tabs (ARC-143). */
+  continueWhereLeftOff?: boolean;
 };
 
 const WORKER_TIMEOUT_MS = 15_000;
 
 /** Starts Chrome with a fresh profile and the extension, and resolves once its service worker runs. */
-export const startChrome = async ({ extensionDir = CHROME_BUILD, headed = false }: StartOptions = {}): Promise<Chrome> => {
+export const startChrome = async ({
+  extensionDir = CHROME_BUILD,
+  headed = false,
+  continueWhereLeftOff = false,
+}: StartOptions = {}): Promise<Chrome> => {
   const profile = mkdtempSync(join(tmpdir(), "arc-chrome-"));
-  const context = await chromium.launchPersistentContext(profile, {
-    channel: "chromium",
-    headless: !headed,
-    args: [
-      `--disable-extensions-except=${extensionDir}`,
-      `--load-extension=${extensionDir}`,
-      "--no-first-run",
-      "--disable-background-networking",
-      "--disable-component-update",
-      "--disable-sync",
-    ],
-  });
+  if (continueWhereLeftOff) {
+    // Chrome's preference for "Continue where you left off" (1: restore the last session).
+    mkdirSync(join(profile, "Default"));
+    writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify({ session: { restore_on_startup: 1 } }));
+  }
+  const launch = () =>
+    chromium.launchPersistentContext(profile, {
+      channel: "chromium",
+      headless: !headed,
+      args: [
+        `--disable-extensions-except=${extensionDir}`,
+        `--load-extension=${extensionDir}`,
+        "--no-first-run",
+        "--disable-background-networking",
+        "--disable-component-update",
+        "--disable-sync",
+      ],
+    });
+  let context = await launch();
   try {
     const first =
       context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker", { timeout: WORKER_TIMEOUT_MS }));
@@ -115,8 +134,18 @@ export const startChrome = async ({ extensionDir = CHROME_BUILD, headed = false 
     };
 
     return {
-      context,
+      get context() {
+        return context;
+      },
       extensionId,
+      async restart() {
+        await context.close();
+        messenger = undefined;
+        context = await launch();
+        if (!context.serviceWorkers().some((w) => w.url().startsWith(origin))) {
+          await context.waitForEvent("serviceworker", { timeout: WORKER_TIMEOUT_MS });
+        }
+      },
       async sendToCore<T>(message: unknown) {
         messenger ??= openMessenger();
         const page = await messenger;
