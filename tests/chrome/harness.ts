@@ -118,14 +118,32 @@ const startWindowManager = (): ChildProcess => {
   return manager;
 };
 
-/** Brings the last Chrome window to the front through the window manager, so X key presses reach it; returns its X id. */
-const focusChrome = () => {
-  const ids = execFileSync("xdotool", ["search", "--onlyvisible", "--class", "chrom"], { encoding: "utf8" })
-    .trim()
-    .split("\n");
-  const id = ids.at(-1)!;
-  execFileSync("xdotool", ["windowactivate", "--sync", id]);
-  return id;
+/** How often focusChrome tries again when a window went away while xdotool looked at it. */
+const FOCUS_ATTEMPTS = 5;
+
+/**
+ * Brings the last Chrome window to the front through the window manager, so
+ * X key presses reach it; returns its X id. A window that closes while
+ * xdotool searches, such as one of Chrome's short-lived ones, makes the
+ * search fail with BadWindow; the search then runs again.
+ */
+const focusChrome = (): string => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const ids = execFileSync("xdotool", ["search", "--onlyvisible", "--class", "chrom"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      })
+        .trim()
+        .split("\n");
+      const id = ids.at(-1)!;
+      execFileSync("xdotool", ["windowactivate", "--sync", id], { stdio: ["ignore", "pipe", "pipe"] });
+      return id;
+    } catch (error) {
+      if (attempt >= FOCUS_ATTEMPTS) throw error;
+      execFileSync("sleep", ["0.2"]);
+    }
+  }
 };
 
 /**

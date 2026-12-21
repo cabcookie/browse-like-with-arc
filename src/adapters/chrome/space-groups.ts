@@ -38,6 +38,8 @@ const SPACES_KEY = "chromeSpaces";
 const GROUPS_KEY = "chromeSpaceGroups";
 /** Set in storage.session once the groups open at the start of a browser session were matched to their Spaces. */
 const MATCHED_KEY = "chromeGroupsMatched";
+/** Each group's last collapsed state the adapter saw, kept in storage.session, as the service worker may stop. */
+const COLLAPSED_KEY = "chromeGroupsCollapsed";
 
 type SpaceLook = { name: string; color: SpaceColor };
 type GroupOwner = { spaceId: string; windowId: number };
@@ -47,6 +49,8 @@ export class SpaceGroups implements ContainerAdapter {
   private owners: Promise<Record<string, GroupOwner>> | undefined;
   /** Groupings in progress, one after the other, so two never make two groups for one Space and window. */
   private queue: Promise<unknown> = Promise.resolve();
+  /** Updates of the groups' last collapsed states, one after the other. */
+  private collapsedStates: Promise<unknown> = Promise.resolve();
   /** Tabs the adapter opened and has not yet put in their group. */
   private readonly opening = new Set<Promise<unknown>>();
 
@@ -64,11 +68,32 @@ export class SpaceGroups implements ContainerAdapter {
     });
   }
 
-  /** Reports each Space's group that is open now, as after the user clicked its collapsed chip. */
+  /**
+   * Reports each Space's group that was collapsed and is open now, as after
+   * the user clicked its collapsed chip. A group the adapter never saw
+   * collapsed, as one Chrome restores open at a restart, is no click (ARC-162).
+   */
   onOpened(listener: (containerId: string) => void): void {
     chromeApi.tabGroups.onUpdated.addListener((reported) => {
-      void this.ownerOf(reported).then((owned) => owned && !owned.group.collapsed && listener(owned.spaceId));
+      void this.ownerOf(reported).then(async (owned) => {
+        if (owned && (await this.collapsedBefore(owned.group)) && !owned.group.collapsed) listener(owned.spaceId);
+      });
     });
+  }
+
+  /** Whether the group was collapsed when the adapter last saw it; remembers its state now. */
+  private collapsedBefore(group: TabGroup): Promise<boolean> {
+    const done = this.collapsedStates.then(async () => {
+      const session = webExtension.storage.session;
+      const states = ((await session.get(COLLAPSED_KEY))[COLLAPSED_KEY] as Record<string, boolean> | undefined) ?? {};
+      const before = states[String(group.id)] === true;
+      if (states[String(group.id)] !== group.collapsed) {
+        await session.set({ [COLLAPSED_KEY]: { ...states, [String(group.id)]: group.collapsed } });
+      }
+      return before;
+    });
+    this.collapsedStates = done.catch(() => undefined);
+    return done;
   }
 
   /**
