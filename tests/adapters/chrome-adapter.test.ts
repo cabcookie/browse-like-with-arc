@@ -16,7 +16,7 @@ const browser = vi.hoisted(() => ({
   tabGroups: { onCreated: { addListener: vi.fn() }, onRemoved: { addListener: vi.fn() }, query: vi.fn(), update: vi.fn() },
   bookmarks: { getChildren: vi.fn(), create: vi.fn() },
   commands: { onCommand: { addListener: vi.fn() }, getAll: vi.fn() },
-  runtime: { onMessage: { addListener: vi.fn() } },
+  runtime: { onMessage: { addListener: vi.fn() }, getURL: vi.fn() },
   sidePanel: { setPanelBehavior: vi.fn(), onOpened: { addListener: vi.fn() }, onClosed: { addListener: vi.fn() } },
   storage: {
     local: { get: vi.fn(), set: vi.fn(), remove: vi.fn() },
@@ -105,12 +105,19 @@ describe("the Chrome adapter's tab updates, filtered in the listener since Chrom
     visits.onFavicon(favicon);
     const [onVisit, onFavicon] = browser.tabs.onUpdated.addListener.mock.calls.map(([listener]) => listener as Listener);
 
+    // Chrome's _favicon gives the page's icon, and its globe for a page it has none for (ARC-146).
+    browser.runtime.getURL.mockImplementation((path: string) => `chrome-extension://id${path}`);
+    vi.stubGlobal("fetch", async (address: string) =>
+      new Response(address.includes("no-icon.invalid") ? "globe" : "icon", { headers: { "Content-Type": "image/png" } }),
+    );
+
     onVisit!(7, { status: "complete" }, chromeTab);
     onFavicon!(7, { favIconUrl: "https://example.com/icon.png" }, chromeTab);
-    await settle();
+    await new Promise((done) => setTimeout(done, 20));
+    vi.unstubAllGlobals();
 
     expect(visited).toHaveBeenCalledWith(expect.objectContaining({ tabId: 7, url: "https://example.com/", containerId: undefined }));
-    expect(favicon).toHaveBeenCalledWith(expect.objectContaining({ tabId: 7, favIconUrl: "https://example.com/icon.png" }));
+    expect(favicon).toHaveBeenCalledWith(expect.objectContaining({ tabId: 7, favIconUrl: `data:image/png;base64,${btoa("icon")}` }));
   });
 });
 

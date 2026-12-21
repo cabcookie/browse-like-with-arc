@@ -7,6 +7,7 @@ import { SharedAdapter } from "../shared/adapter";
 import { ChromeBookmarks } from "./bookmarks";
 import { ChromeSidePanel } from "./side-panel";
 import { SpaceGroups } from "./space-groups";
+import { ChromeFavicons } from "./favicons";
 import { ChromeCommandBar, ChromeCommands, ChromeCopyUrl, ChromeSearch } from "./stand-ins";
 import { ChromeTabs } from "./tabs";
 import { ChromeTabList } from "./tab-list";
@@ -17,12 +18,13 @@ export class ChromeAdapter extends SharedAdapter {
   readonly containers = new SpaceGroups();
   readonly bookmarks = new ChromeBookmarks();
   readonly tabs = new ChromeTabs(this.containers);
-  readonly tabList = new ChromeTabList(this.containers);
+  private readonly favicons = new ChromeFavicons();
+  readonly tabList = new ChromeTabList(this.containers, this.favicons);
   readonly commands = new ChromeCommands();
   readonly copyUrl = new ChromeCopyUrl();
   readonly tabVisibility = new ChromeTabVisibility(this.containers);
   readonly search = new ChromeSearch();
-  readonly visits = new ChromeVisits(this.containers);
+  readonly visits = new ChromeVisits(this.containers, this.favicons);
   readonly commandBar = new ChromeCommandBar();
   /** Opens and closes the side panel on the toolbar button and its key; the core does not call it. */
   readonly sidePanel = new ChromeSidePanel();
