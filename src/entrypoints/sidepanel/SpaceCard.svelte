@@ -6,8 +6,8 @@
   // was; an empty name saves nothing.
   import { onMount } from "svelte";
   import { PICKABLE_COLORS, type PickableColor } from "../../core/spaces/colors";
-  import { SPACE_COLOR_VALUES } from "./display";
-  import { COLOR_NAMES } from "./space-words";
+  import { spaceColorValue } from "./display";
+  import { COLOR_NAMES, loginsLine } from "./space-words";
 
   let {
     heading,
@@ -69,11 +69,14 @@
           aria-checked={option === picked ? "true" : "false"}
           title={COLOR_NAMES[option]}
           aria-label={COLOR_NAMES[option]}
-          style:--c={SPACE_COLOR_VALUES[option]}
+          style:--c={spaceColorValue(option)}
           onclick={() => (chosen = option)}
         ></button>
       {/each}
     </div>
+    {#if loginsLine()}
+      <p class="hint">{loginsLine()}</p>
+    {/if}
     <div class="buttons">
       <button class="button" onclick={oncancel}>Cancel</button>
       <button class="button primary" onclick={save}>{confirm}</button>
@@ -145,6 +148,10 @@
     box-shadow:
       0 0 0 2px var(--surface),
       0 0 0 4px var(--c);
+  }
+
+  .hint {
+    margin: 8px 0 0;
   }
 
   .buttons {

@@ -377,4 +377,4 @@ Chrome's group colours are close to Firefox's container colours but not the same
 - **A.** The panel draws each Space's dot in its group's Chrome colour, so the dot and the chip match.
 - **B.** The panel keeps Firefox's container colours in both browsers.
 
-**Decided:** A, by Carsten on 2026-12-11 (ARC-137). In Chrome the user sees the chips and the dots side by side; they should match.
+**Decided:** A, by Carsten on 2026-12-11 (ARC-137). In Chrome the user sees the chips and the dots side by side; they should match. Built (ARC-148): the dots take Chrome's group colours in its light and dark scheme (CSS `light-dark()`); the dots' tooltips keep Firefox's colour names.

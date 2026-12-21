@@ -1,4 +1,5 @@
-// How the sidebar shows addresses, favicons and Space colours (ARC-33).
+// How the sidebar shows addresses, favicons and Space colours (ARC-33); in
+// Chrome, the colours of the Spaces' tab groups (ARC-148).
 
 import type { SpaceColor } from "../../core/adapter";
 
@@ -30,7 +31,7 @@ export function shownFavicon(url: string | undefined): string | undefined {
 }
 
 /** Firefox's container colours, which the Space icons take. */
-export const SPACE_COLOR_VALUES: Record<SpaceColor, string> = {
+const FIREFOX_COLOR_VALUES: Record<SpaceColor, string> = {
   blue: "#37adff",
   turquoise: "#00c79a",
   green: "#51cd00",
@@ -41,3 +42,24 @@ export const SPACE_COLOR_VALUES: Record<SpaceColor, string> = {
   purple: "#af51f5",
   toolbar: "#8f8f9d",
 };
+
+/**
+ * Chrome's tab group colours, light and dark, so a Space's dot matches its
+ * group's chip (docs/design/chrome.md, choice 6): turquoise is Chrome's cyan,
+ * toolbar its grey.
+ */
+const CHROME_COLOR_VALUES: Record<SpaceColor, string> = {
+  blue: "light-dark(#1a73e8, #8ab4f8)",
+  turquoise: "light-dark(#007b83, #78d9ec)",
+  green: "light-dark(#1e8e3e, #81c995)",
+  yellow: "light-dark(#f9ab00, #fdd663)",
+  orange: "light-dark(#fa903e, #fcad70)",
+  red: "light-dark(#d93025, #f28b82)",
+  pink: "light-dark(#d01884, #ff8bcb)",
+  purple: "light-dark(#a142f4, #d7aefb)",
+  toolbar: "light-dark(#5f6368, #dadce0)",
+};
+
+/** A Space's colour as the build's browser draws it. */
+export const spaceColorValue = (color: SpaceColor): string =>
+  (import.meta.env.BROWSER === "chrome" ? CHROME_COLOR_VALUES : FIREFOX_COLOR_VALUES)[color];

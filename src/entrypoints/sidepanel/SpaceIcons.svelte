@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { SidebarSpace } from "../../core/sidebar/state";
-  import { SPACE_COLOR_VALUES } from "./display";
+  import { spaceColorValue } from "./display";
   import type { SpaceDragging } from "./space-dragging.svelte";
 
   let {
@@ -52,7 +52,7 @@
       title={space.name}
       aria-label={space.name}
       aria-current={active ? "true" : undefined}
-      style:--c={SPACE_COLOR_VALUES[space.color]}
+      style:--c={spaceColorValue(space.color)}
       onclick={() => onswitch(space.id)}
       oncontextmenu={(event) => menu(event, space)}
       onkeydown={(event) => keydown(event, space)}
