@@ -1,0 +1,53 @@
+// The calls of Chrome's extension API that Firefox lacks and the Chrome
+// adapter uses (ARC-141): tab groups, and a tab's group. Typed after Chrome's
+// API docs, on top of the API both browsers have (src/adapters/shared/browser.ts).
+
+import { browser } from "wxt/browser";
+import type { BrowserTab, Event, WebExtension } from "../shared/browser";
+
+/** Chrome's tab group colours (`tabGroups.Color`). */
+export type GroupColor = "blue" | "cyan" | "green" | "grey" | "orange" | "pink" | "purple" | "red" | "yellow";
+
+/** No group: `tabs.TAB_GROUP_ID_NONE`. */
+export const NO_GROUP = -1;
+
+export interface ChromeTab extends BrowserTab {
+  index?: number;
+  /** The tab's group, or NO_GROUP. */
+  groupId?: number;
+  favIconUrl?: string;
+  status?: string;
+}
+
+export interface TabGroup {
+  id: number;
+  windowId: number;
+  title?: string;
+  color: GroupColor;
+  collapsed: boolean;
+}
+
+type Shared = WebExtension<ChromeTab>;
+
+export interface Chrome extends Shared {
+  tabs: Shared["tabs"] & {
+    create(details: { url?: string; windowId?: number; index?: number; active: boolean }): Promise<ChromeTab>;
+    remove(tabId: number): Promise<void>;
+    reload(tabId: number): Promise<void>;
+    query(filter: Record<string, never>): Promise<ChromeTab[]>;
+    /** Adds tabs to a group, or to a new group in a window, and resolves with the group's id. */
+    group(details: { tabIds: number[]; groupId?: number; createProperties?: { windowId: number } }): Promise<number>;
+    onCreated: Event<(tab: ChromeTab) => void>;
+    onActivated: Event<(activeInfo: { tabId: number; windowId: number }) => void>;
+    onMoved: Event<(tabId: number) => void>;
+    onAttached: Event<(tabId: number) => void>;
+  };
+  tabGroups: {
+    get(groupId: number): Promise<TabGroup>;
+    query(filter: Record<string, never>): Promise<TabGroup[]>;
+    update(groupId: number, changes: { title?: string; color?: GroupColor; collapsed?: boolean }): Promise<TabGroup>;
+    onRemoved: Event<(group: TabGroup) => void>;
+  };
+}
+
+export const chromeApi = browser as unknown as Chrome;

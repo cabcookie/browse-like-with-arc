@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BrowserAdapter } from "../../src/core/adapter";
 
-// The Chrome adapter (ARC-138): the Firefox adapter with the parts the core
-// calls at its start replaced, so the core starts in Chrome. The `browser`
-// object is a mock that behaves as Chrome 158 does (docs/spikes/chrome.md,
-// §6): tabs.onUpdated takes no filter, and Chrome has no tabs.hide, no
-// tabs.show, no contextualIdentities and no commands.onChanged.
+// The Chrome adapter (ARC-138, ARC-141): the shared parts, Spaces as tab
+// groups, and stand-ins for the rest. The `browser` object is a mock that
+// behaves as Chrome 158 does (docs/spikes/chrome.md, §6): tabs.onUpdated
+// takes no filter, and Chrome has no tabs.hide, no tabs.show, no
+// contextualIdentities and no commands.onChanged, but tab groups.
 const withoutFilter = () =>
   vi.fn((_listener: unknown, filter?: unknown) => {
     if (filter !== undefined) throw new TypeError("This event does not support filters");
@@ -13,10 +13,14 @@ const withoutFilter = () =>
 
 const browser = vi.hoisted(() => ({
   tabs: { onUpdated: { addListener: vi.fn() }, query: vi.fn() },
+  tabGroups: { onRemoved: { addListener: vi.fn() }, query: vi.fn(), update: vi.fn() },
   bookmarks: { getChildren: vi.fn(), create: vi.fn() },
   commands: { onCommand: { addListener: vi.fn() }, getAll: vi.fn() },
   runtime: { onMessage: { addListener: vi.fn() } },
-  storage: { local: { get: vi.fn(), set: vi.fn(), remove: vi.fn() }, session: {} },
+  storage: {
+    local: { get: vi.fn(), set: vi.fn(), remove: vi.fn() },
+    session: { get: vi.fn(), set: vi.fn(), remove: vi.fn() },
+  },
 }));
 
 vi.mock("wxt/browser", () => ({ browser }));
@@ -29,7 +33,12 @@ const chromeAdapter = (): BrowserAdapter => new ChromeAdapter();
 beforeEach(() => {
   vi.resetAllMocks();
   browser.tabs.onUpdated.addListener = withoutFilter();
+  browser.storage.local.get.mockResolvedValue({});
+  browser.storage.session.get.mockResolvedValue({});
 });
+
+/** Lets the adapter finish the work a listener started: it reads which group is whose first. */
+const settle = () => new Promise((done) => setTimeout(done, 0));
 
 type Listener = (...args: unknown[]) => void;
 
@@ -46,7 +55,7 @@ const chromeTab = {
 };
 
 describe("the Chrome adapter's tab updates, filtered in the listener since Chrome's tabs.onUpdated takes no filter", () => {
-  it("reports a tab's new URL or title for drift, and no other change", () => {
+  it("reports a tab's new URL or title for drift, and no other change", async () => {
     const heard = vi.fn();
     chromeAdapter().tabs.onUpdated(heard);
 
@@ -54,12 +63,13 @@ describe("the Chrome adapter's tab updates, filtered in the listener since Chrom
     onUpdatedListener()(7, { favIconUrl: "https://example.com/icon.png" }, chromeTab);
     onUpdatedListener()(7, { url: "https://example.com/" }, chromeTab);
     onUpdatedListener()(7, { title: "Example" }, chromeTab);
+    await settle();
 
     expect(heard).toHaveBeenCalledTimes(2);
     expect(heard).toHaveBeenCalledWith(expect.objectContaining({ id: 7, url: "https://example.com/" }));
   });
 
-  it("reports a listed tab's new URL, title or favicon, and no other change", () => {
+  it("reports a listed tab's new URL, title or favicon, and no other change", async () => {
     const heard = vi.fn();
     chromeAdapter().tabList.onUpdated(heard);
 
@@ -68,6 +78,7 @@ describe("the Chrome adapter's tab updates, filtered in the listener since Chrom
     onUpdatedListener()(7, { url: "https://example.com/" }, chromeTab);
     onUpdatedListener()(7, { title: "Example" }, chromeTab);
     onUpdatedListener()(7, { favIconUrl: "https://example.com/icon.png" }, chromeTab);
+    await settle();
 
     expect(heard).toHaveBeenCalledTimes(3);
     expect(heard).toHaveBeenCalledWith(expect.objectContaining({ id: 7, title: "Example" }));
@@ -83,7 +94,7 @@ describe("the Chrome adapter's tab updates, filtered in the listener since Chrom
     expect(heard.mock.calls).toEqual([[7]]);
   });
 
-  it("reports a visited page once it finished loading, and a favicon the tab shows later", () => {
+  it("reports a visited page once it finished loading, and a favicon the tab shows later", async () => {
     const { visits } = chromeAdapter();
     const visited = vi.fn();
     const favicon = vi.fn();
@@ -93,13 +104,14 @@ describe("the Chrome adapter's tab updates, filtered in the listener since Chrom
 
     onVisit!(7, { status: "complete" }, chromeTab);
     onFavicon!(7, { favIconUrl: "https://example.com/icon.png" }, chromeTab);
+    await settle();
 
     expect(visited).toHaveBeenCalledWith(expect.objectContaining({ tabId: 7, url: "https://example.com/", containerId: undefined }));
     expect(favicon).toHaveBeenCalledWith(expect.objectContaining({ tabId: 7, favIconUrl: "https://example.com/icon.png" }));
   });
 });
 
-describe("the Chrome adapter's stand-ins until Spaces become tab groups (C3)", () => {
+describe("the Chrome adapter's Spaces, which have no container (ARC-141)", () => {
   it("gives a new Space an id of its own, with no container, and knows only the ids it gave", async () => {
     const { containers } = chromeAdapter();
 
@@ -113,13 +125,26 @@ describe("the Chrome adapter's stand-ins until Spaces become tab groups (C3)", (
     await expect(containers.remove(id)).resolves.toBeUndefined();
   });
 
-  it("hides and shows no tab, since Chrome has no tabs.hide and tabs.show", async () => {
+  it("hides a Space's tabs by collapsing its group, and shows them by expanding it, since Chrome has no tabs.hide and tabs.show", async () => {
+    browser.storage.session.get.mockResolvedValue({ chromeSpaceGroups: { "40": { spaceId: "space:a", windowId: 2 } } });
+    browser.tabs.query.mockResolvedValue([
+      { ...chromeTab, id: 7, groupId: 40 },
+      { ...chromeTab, id: 8, groupId: -1 },
+    ]);
+    browser.tabGroups.update.mockResolvedValue({});
     const { tabVisibility } = chromeAdapter();
 
-    await expect(tabVisibility.hide([7])).resolves.toBeUndefined();
-    await expect(tabVisibility.show([7])).resolves.toBeUndefined();
-  });
+    await tabVisibility.hide([7, 8]);
+    await tabVisibility.show([7]);
 
+    expect(browser.tabGroups.update.mock.calls).toEqual([
+      [40, { collapsed: true }],
+      [40, { collapsed: false }],
+    ]);
+  });
+});
+
+describe("the Chrome adapter's stand-ins (ARC-140)", () => {
   it("hears no key change, since Chrome has no commands.onChanged", () => {
     const { commands, commandBar } = chromeAdapter();
 
