@@ -175,6 +175,8 @@ Every word of the steps; the heading, intro, buttons and closing words are setup
 | Address bar → chrome://extensions | Step 8: place | |
 | Keep one Browse-like-with-Arc on there, and turn off or remove the others. | Step 8: note | |
 
+Built (ARC-149): the steps are `src/entrypoints/setup/chrome-steps.ts`, the key list `chrome-keys.ts` and `KeyList.svelte`; the core answers `setupKeys` with the commands to list. Chrome's names in the steps were checked only in Chrome for Testing 158 on Linux; a stable Chrome in English is **to verify by hand** in the alpha.
+
 ## The Chrome manifest
 
 The Chrome build is the same WXT project built with `-b chrome` (spike §6), with a manifest of its own where the browsers differ. The four new permissions are the owner's (ARC-132); every other one is the Firefox build's, approved in ARC-11, ARC-34 and ARC-75. Firefox's `contextualIdentities` and `tabHide` are unknown to Chrome (spike §6), and `cookies` only opened tabs in a container, which Chrome has not, so all three are left out.

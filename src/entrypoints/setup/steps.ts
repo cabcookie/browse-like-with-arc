@@ -1,7 +1,8 @@
 // The guided setup's steps (requirement 12, ARC-41): Firefox's own settings,
 // one step per screen. The page changes no setting: each step says where the
 // user finds it, in Firefox 140 ESR and in current Firefox. Every word here is
-// listed in docs/design/setup.md, for the owner to read in one place.
+// listed in docs/design/setup.md, for the owner to read in one place. The
+// Chrome build shows Chrome's steps instead (chrome-steps.ts, ARC-149).
 
 /** The kind of build: a release channel, or a development build without a release tag. */
 export type BuildChannel = "alpha" | "beta" | "stable" | "development";
@@ -129,6 +130,9 @@ const STEPS: SetupStep[] = [
   },
 ];
 
+/** Whether a build shows the step "one channel per profile": only alpha and beta, which run beside stable. */
+export const forChannel = (channel: BuildChannel) => (step: { id: string }) =>
+  channel === "alpha" || channel === "beta" || step.id !== "one-channel";
+
 /** The steps for a build: one channel per profile only in alpha and beta, which run beside stable. */
-export const setupSteps = (channel: BuildChannel): SetupStep[] =>
-  channel === "alpha" || channel === "beta" ? STEPS : STEPS.filter((step) => step.id !== "one-channel");
+export const setupSteps = (channel: BuildChannel): SetupStep[] => STEPS.filter(forChannel(channel));

@@ -29,6 +29,7 @@ import { followPageKeys, watchPageKeys } from "./page-keys";
 import { Favicons } from "./pinned/favicons";
 import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
+import { isOpenShortcutsPageRequest, isSetupKeysRequest, setupKeys } from "./setup-keys";
 import { followSelectedTabs } from "./spaces/follow-tab";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
@@ -254,6 +255,11 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isSetCleanUpPeriodRequest(message)) return ready.then(() => cleanUpPeriod.setPeriod(message.period));
     if (isExperimentalFeaturesRequest(message)) return ready.then(() => experimental.features());
     if (isExportSettingsRequest(message)) return ready.then(() => exportSettings(settingsFile));
+    if (isSetupKeysRequest(message)) {
+      return ready.then(() => setupKeys(adapter.commands, experimental.isOn(COMMAND_BAR_FEATURE)));
+    }
+    const { openShortcutsPage } = adapter.pages;
+    if (isOpenShortcutsPageRequest(message) && openShortcutsPage) return openShortcutsPage.call(adapter.pages);
     if (isImportSettingsRequest(message)) {
       return ready.then(() => importSettings(settingsFile, message.text)).finally(() => broadcast.changed());
     }
