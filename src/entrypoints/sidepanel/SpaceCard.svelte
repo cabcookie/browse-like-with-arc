@@ -5,9 +5,9 @@
   // does the same as the accent button; Esc or Cancel keeps everything as it
   // was; an empty name saves nothing.
   import { onMount } from "svelte";
-  import { PICKABLE_COLORS, type PickableColor } from "../../core/spaces/colors";
-  import { spaceColorValue } from "./display";
-  import { COLOR_NAMES, loginsLine } from "./space-words";
+  import type { SpaceColor } from "../../core/adapter";
+  import { cardColors, spaceColorValue } from "./display";
+  import { colorName, loginsLine } from "./space-words";
 
   let {
     heading,
@@ -23,15 +23,15 @@
     /** The name the field starts with: empty for a new Space. */
     name: string;
     /** The colour ringed at the start. */
-    color: PickableColor;
-    onsave: (name: string, color: PickableColor) => void;
+    color: SpaceColor;
+    onsave: (name: string, color: SpaceColor) => void;
     oncancel: () => void;
   } = $props();
 
   const id = $props.id();
   let input: HTMLInputElement | undefined = $state();
   // The card's own passing state while the user types and picks.
-  let chosen: PickableColor | undefined = $state();
+  let chosen: SpaceColor | undefined = $state();
   const picked = $derived(chosen ?? color);
 
   onMount(() => {
@@ -62,13 +62,13 @@
     <input class="field" id="{id}-name" type="text" value={name} bind:this={input} />
     <span class="field-label" id="{id}-colour">Colour</span>
     <div class="swatches" role="radiogroup" aria-label="Colour">
-      {#each PICKABLE_COLORS as option (option)}
+      {#each cardColors() as option (option)}
         <button
           class="swatch"
           role="radio"
           aria-checked={option === picked ? "true" : "false"}
-          title={COLOR_NAMES[option]}
-          aria-label={COLOR_NAMES[option]}
+          title={colorName(option)}
+          aria-label={colorName(option)}
           style:--c={spaceColorValue(option)}
           onclick={() => (chosen = option)}
         ></button>

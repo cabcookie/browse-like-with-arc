@@ -34,7 +34,7 @@ export function sidebarAction(
   const { spaces, pinned, temporaryTabs, folders } = parts;
   if (isSidebarStateRequest(message)) return () => sidebarState(parts);
   if (isSwitchSpaceRequest(message)) return () => spaces.switchTo(message.spaceId);
-  const space = spaceAction(message, spaces);
+  const space = spaceAction(message, spaces, adapter.containers.pickableColors);
   if (space) return space;
   if (isSetFolderOpenRequest(message)) return () => folders.setOpen(message.folderId, message.open);
   if (isMovePinnedRequest(message)) {

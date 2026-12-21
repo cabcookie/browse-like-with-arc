@@ -1,5 +1,7 @@
 // The core's answers to the sidebar's Space messages (ARC-49).
 
+import type { SpaceColor } from "../adapter";
+import { PICKABLE_COLORS } from "../spaces/colors";
 import type { Spaces } from "../spaces/spaces";
 import {
   isDeleteSpaceRequest,
@@ -9,16 +11,23 @@ import {
   isSpacePinnedCountRequest,
 } from "./space-messages";
 
-/** The work that answers a Space message, or undefined when the message is not one. */
-export function spaceAction(message: unknown, spaces: Spaces): (() => Promise<unknown>) | undefined {
-  if (isNewSpaceRequest(message)) {
+/**
+ * The work that answers a Space message, or undefined when the message is not
+ * one; a Space's colour is one of `colors`, the browser's pickable colours.
+ */
+export function spaceAction(
+  message: unknown,
+  spaces: Spaces,
+  colors: readonly SpaceColor[] = PICKABLE_COLORS,
+): (() => Promise<unknown>) | undefined {
+  if (isNewSpaceRequest(message, colors)) {
     return async () => {
       const space = await spaces.create({ name: message.name.trim(), color: message.color });
       await spaces.switchTo(space.id);
       return space.id;
     };
   }
-  if (isEditSpaceRequest(message)) {
+  if (isEditSpaceRequest(message, colors)) {
     return async () => {
       const space = spaces.list().find((s) => s.id === message.spaceId);
       if (!space) throw new Error(`No Space with id ${message.spaceId}`);

@@ -12,7 +12,7 @@
 // to a Space's group in the tab strip are reported to the core: a collapsed
 // group opened, and a new title or colour (ARC-150).
 
-import type { ContainerAdapter, SpaceColor } from "../../core/adapter";
+import { SPACE_COLORS, type ContainerAdapter, type SpaceColor } from "../../core/adapter";
 import { webExtension } from "../shared/browser";
 import { chromeApi, NO_GROUP, type ChromeTab, type TabGroup } from "./chrome";
 import { groupColor, spaceColor } from "./colors";
@@ -45,6 +45,8 @@ type SpaceLook = { name: string; color: SpaceColor };
 type GroupOwner = { spaceId: string; windowId: number };
 
 export class SpaceGroups implements ContainerAdapter {
+  /** Chrome's nine group colours, grey being "toolbar" (frame new-space, ARC-148). */
+  readonly pickableColors = SPACE_COLORS;
   private looks: Promise<Record<string, SpaceLook>> | undefined;
   private owners: Promise<Record<string, GroupOwner>> | undefined;
   /** Groupings in progress, one after the other, so two never make two groups for one Space and window. */

@@ -1,13 +1,14 @@
 // The messages the sidebar sends to create, edit and delete Spaces (ARC-49).
 
 import { ofType } from "../messages";
-import { isPickableColor, type PickableColor } from "../spaces/colors";
+import type { SpaceColor } from "../adapter";
+import { PICKABLE_COLORS } from "../spaces/colors";
 
 /** Asks the core to create a Space and switch to it; the answer is its id. */
-export type NewSpaceRequest = { type: "newSpace"; name: string; color: PickableColor };
+export type NewSpaceRequest = { type: "newSpace"; name: string; color: SpaceColor };
 
 /** Asks the core to give a Space this name and colour; its container and folder follow. */
-export type EditSpaceRequest = { type: "editSpace"; spaceId: string; name: string; color: PickableColor };
+export type EditSpaceRequest = { type: "editSpace"; spaceId: string; name: string; color: SpaceColor };
 
 /**
  * Asks the core to delete a Space with its tabs, its container and its folder
@@ -35,16 +36,22 @@ export type SpaceRequest =
 /** A Space's name: text that is more than spaces. */
 const isName = (name: unknown): name is string => typeof name === "string" && name.trim() !== "";
 
-export function isNewSpaceRequest(message: unknown): message is NewSpaceRequest {
-  return ofType(message, "newSpace") && isName(message.name) && isPickableColor(message.color);
+/** The colours the user may pick: the browser's, or Firefox's eight. */
+type Pickable = readonly SpaceColor[];
+
+const isOneOf = (colors: Pickable, color: unknown): color is SpaceColor =>
+  (colors as readonly unknown[]).includes(color);
+
+export function isNewSpaceRequest(message: unknown, colors: Pickable = PICKABLE_COLORS): message is NewSpaceRequest {
+  return ofType(message, "newSpace") && isName(message.name) && isOneOf(colors, message.color);
 }
 
-export function isEditSpaceRequest(message: unknown): message is EditSpaceRequest {
+export function isEditSpaceRequest(message: unknown, colors: Pickable = PICKABLE_COLORS): message is EditSpaceRequest {
   return (
     ofType(message, "editSpace") &&
     typeof message.spaceId === "string" &&
     isName(message.name) &&
-    isPickableColor(message.color)
+    isOneOf(colors, message.color)
   );
 }
 

@@ -5,13 +5,15 @@
 
 import type { SidebarSpace } from "../../core/sidebar/state";
 import type { SpaceRequest } from "../../core/sidebar/space-messages";
-import { firstFreeColor, isPickableColor, PICKABLE_COLORS, type PickableColor } from "../../core/spaces/colors";
+import type { SpaceColor } from "../../core/adapter";
+import { firstFreeColor } from "../../core/spaces/colors";
+import { cardColors } from "./display";
 import type { MenuItem } from "./menu-item";
 
 /** The card on show: New Space with its proposed colour, or Edit Space for a Space. */
 export type SpaceCardState =
-  | { kind: "new"; color: PickableColor }
-  | { kind: "edit"; space: SidebarSpace; color: PickableColor };
+  | { kind: "new"; color: SpaceColor }
+  | { kind: "edit"; space: SidebarSpace; color: SpaceColor };
 
 export class SpaceEditing {
   /** The open Space menu: where it is, and the Space it acts on. */
@@ -63,7 +65,7 @@ export class SpaceEditing {
   }
 
   /** The card's accent button or Enter: creates the Space, or saves the changes. */
-  save(name: string, color: PickableColor): void {
+  save(name: string, color: SpaceColor): void {
     const card = this.card;
     this.card = undefined;
     if (card?.kind === "new") void this.send({ type: "newSpace", name, color });
@@ -88,8 +90,9 @@ export class SpaceEditing {
   }
 
   private startEdit(space: SidebarSpace): void {
-    // "toolbar" is no choice in the card (choice 11); a Space with it starts at the first colour.
-    const color = isPickableColor(space.color) ? space.color : PICKABLE_COLORS[0];
+    // In Firefox "toolbar" is no choice in the card (choice 11); a Space with it starts at the first colour.
+    const colors = cardColors();
+    const color = colors.includes(space.color) ? space.color : colors[0]!;
     this.card = { kind: "edit", space, color };
   }
 

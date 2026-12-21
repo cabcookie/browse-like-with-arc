@@ -4,10 +4,13 @@
 // their logins, so in the Chrome build the cards say so and the confirmation
 // promises no logout (ARC-148, docs/design/chrome.md "Logins").
 
+import type { SpaceColor } from "../../core/adapter";
 import type { PickableColor } from "../../core/spaces/colors";
 
+const inChrome = () => import.meta.env.BROWSER === "chrome";
+
 /** Firefox's names for its container colours: the tooltips of the colour dots. */
-export const COLOR_NAMES: Record<PickableColor, string> = {
+const FIREFOX_COLOR_NAMES: Record<PickableColor, string> = {
   blue: "Blue",
   turquoise: "Turquoise",
   green: "Green",
@@ -18,7 +21,16 @@ export const COLOR_NAMES: Record<PickableColor, string> = {
   purple: "Purple",
 };
 
-const inChrome = () => import.meta.env.BROWSER === "chrome";
+/** Chrome's names for its group colours (frame new-space): cyan and grey where Firefox has turquoise and toolbar. */
+const CHROME_COLOR_NAMES: Record<SpaceColor, string> = {
+  ...FIREFOX_COLOR_NAMES,
+  turquoise: "Cyan",
+  toolbar: "Grey",
+};
+
+/** A colour dot's tooltip in the build's browser; Firefox offers no "toolbar" dot. */
+export const colorName = (color: SpaceColor): string =>
+  inChrome() ? CHROME_COLOR_NAMES[color] : (FIREFOX_COLOR_NAMES[color as PickableColor] ?? CHROME_COLOR_NAMES[color]);
 
 /** The Space cards' line under the colour dots: only in Chrome, where Spaces share logins. */
 export const loginsLine = (): string | undefined =>

@@ -1,7 +1,8 @@
 // How the sidebar shows addresses, favicons and Space colours (ARC-33); in
 // Chrome, the colours of the Spaces' tab groups (ARC-148).
 
-import type { SpaceColor } from "../../core/adapter";
+import { SPACE_COLORS, type SpaceColor } from "../../core/adapter";
+import { PICKABLE_COLORS } from "../../core/spaces/colors";
 
 /** Pages that show no address of their own: the header leaves its field empty. */
 const BLANK_PAGES = new Set(["about:blank", "about:newtab", "about:home", "about:privatebrowsing"]);
@@ -60,6 +61,11 @@ const CHROME_COLOR_VALUES: Record<SpaceColor, string> = {
   toolbar: "light-dark(#5f6368, #dadce0)",
 };
 
+const inChrome = () => import.meta.env.BROWSER === "chrome";
+
+/** The colours the Space card offers: Firefox's eight, or Chrome's nine with grey last (frame new-space). */
+export const cardColors = (): readonly SpaceColor[] => (inChrome() ? SPACE_COLORS : PICKABLE_COLORS);
+
 /** A Space's colour as the build's browser draws it. */
 export const spaceColorValue = (color: SpaceColor): string =>
-  (import.meta.env.BROWSER === "chrome" ? CHROME_COLOR_VALUES : FIREFOX_COLOR_VALUES)[color];
+  (inChrome() ? CHROME_COLOR_VALUES : FIREFOX_COLOR_VALUES)[color];
