@@ -30,7 +30,23 @@ describe.skipIf(!display)("the side panel in Chrome", () => {
   beforeAll(async () => {
     chrome = await startChrome({ headed: true, pinButton: true });
     await chrome.sendToCore({ type: "getState" });
+    // What the worker heard, for a failure's message: CI's runs fail where local ones pass.
+    await chrome.evaluateInWorker(`(() => {
+      self.arcTestHeard = [];
+      const heard = (...entry) => self.arcTestHeard.push([Math.round(performance.now()), ...entry]);
+      chrome.commands.onCommand.addListener((name, tab) => heard("command", name, tab?.windowId ?? null));
+      chrome.sidePanel.onOpened.addListener(({ windowId }) => heard("opened", windowId));
+      chrome.sidePanel.onClosed.addListener(({ windowId }) => heard("closed", windowId));
+    })()`);
   });
+
+  /** What the worker heard, the windows it knows, and the panels it keeps as open. */
+  const heard = () =>
+    chrome.evaluateInWorker<unknown>(`(async () => ({
+      heard: self.arcTestHeard ?? "the worker restarted",
+      windows: (await chrome.windows.getAll()).map((w) => [w.id, w.focused, w.type]),
+      open: (await chrome.storage.session.get("chromeSidePanels")).chromeSidePanels,
+    }))()`);
 
   afterAll(() => chrome?.close());
 
@@ -68,7 +84,7 @@ describe.skipIf(!display)("the side panel in Chrome", () => {
       if ((await panels()).length === count) return;
       await sleep(50);
     }
-    throw new Error(`Expected ${count} open panels, found ${(await panels()).length}`);
+    throw new Error(`Expected ${count} open panels, found ${(await panels()).length}; ${JSON.stringify(await heard())}`);
   };
 
   it("opens on Ctrl+Shift+Y, showing the active Space, with no field taking the keyboard", async () => {
