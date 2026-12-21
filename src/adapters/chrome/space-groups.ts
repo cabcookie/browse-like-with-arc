@@ -5,11 +5,14 @@
 // storage.local, to name the groups the adapter makes; which group is whose
 // is kept per browser session in storage.session, since Chrome's group ids
 // last only as long as the session (API docs) and the service worker may
-// stop in between (spike §6).
+// stop in between (spike §6). After a Chrome restart, storage.session is
+// empty and Chrome's restored groups have new ids: each is matched to the
+// Space whose name is its title, and by colour where two Spaces share a name
+// (ARC-143, docs/design/chrome.md "Chrome restart").
 
 import type { ContainerAdapter, SpaceColor } from "../../core/adapter";
 import { webExtension } from "../shared/browser";
-import { chromeApi, NO_GROUP, type ChromeTab } from "./chrome";
+import { chromeApi, NO_GROUP, type ChromeTab, type TabGroup } from "./chrome";
 import { groupColor } from "./colors";
 
 /** The prefix of a Space's id in Chrome. */
@@ -31,6 +34,8 @@ const otherGroup = (groupId: number) => `chrome-group:${groupId}`;
 
 const SPACES_KEY = "chromeSpaces";
 const GROUPS_KEY = "chromeSpaceGroups";
+/** Set in storage.session once the groups open at the start of a browser session were matched to their Spaces. */
+const MATCHED_KEY = "chromeGroupsMatched";
 
 type SpaceLook = { name: string; color: SpaceColor };
 type GroupOwner = { spaceId: string; windowId: number };
@@ -44,6 +49,14 @@ export class SpaceGroups implements ContainerAdapter {
   private readonly opening = new Set<Promise<unknown>>();
 
   constructor() {
+    // A group Chrome brings back after the adapter started, as from a restored
+    // session, comes with its title; a group the user makes comes without one.
+    chromeApi.tabGroups.onCreated.addListener((group) => {
+      void this.inQueue(async () => {
+        const owners = await this.groupOwners();
+        if (await this.claim(owners, group)) await this.saveOwners(owners);
+      });
+    });
     chromeApi.tabGroups.onRemoved.addListener((group) => {
       void this.forgetGroups((owner, groupId) => groupId === String(group.id));
     });
@@ -133,8 +146,33 @@ export class SpaceGroups implements ContainerAdapter {
     await Promise.allSettled([...this.opening, this.queue]);
   }
 
+  /** Runs the step after every grouping before it, one at a time. */
+  private inQueue<T>(step: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(step);
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  /**
+   * Makes the group its Space's when its title is the name of a Space that has
+   * no group in its window yet, preferring the Space of the group's colour
+   * where two share the name. Returns whether it did.
+   */
+  private async claim(owners: Record<string, GroupOwner>, group: TabGroup): Promise<boolean> {
+    if (!group.title || owners[String(group.id)]) return false;
+    const inWindow = (spaceId: string) =>
+      Object.values(owners).some((owner) => owner.spaceId === spaceId && owner.windowId === group.windowId);
+    const named = Object.entries(await this.spaceLooks()).filter(
+      ([spaceId, look]) => look.name === group.title && !inWindow(spaceId),
+    );
+    const match = named.find(([, look]) => groupColor(look.color) === group.color) ?? named[0];
+    if (!match) return false;
+    owners[String(group.id)] = { spaceId: match[0], windowId: group.windowId };
+    return true;
+  }
+
   private groupInto(tabId: number, windowId: number, spaceId: string): Promise<number> {
-    const grouping = this.queue.then(async () => {
+    return this.inQueue(async () => {
       const owners = await this.groupOwners();
       const known = Object.entries(owners).find(([, owner]) => owner.spaceId === spaceId && owner.windowId === windowId);
       if (known) {
@@ -154,8 +192,6 @@ export class SpaceGroups implements ContainerAdapter {
       await this.saveOwners(owners);
       return groupId;
     });
-    this.queue = grouping.catch(() => undefined);
-    return grouping;
   }
 
   private spaceLooks(): Promise<Record<string, SpaceLook>> {
@@ -169,10 +205,19 @@ export class SpaceGroups implements ContainerAdapter {
     await webExtension.storage.local.set({ [SPACES_KEY]: looks });
   }
 
+  /**
+   * Which group is whose. At the first read in a browser session, the groups
+   * already open, such as those Chrome restored, are matched to their Spaces.
+   */
   private groupOwners(): Promise<Record<string, GroupOwner>> {
-    this.owners ??= webExtension.storage.session
-      .get(GROUPS_KEY)
-      .then((items) => ({ ...((items[GROUPS_KEY] as Record<string, GroupOwner> | undefined) ?? {}) }));
+    this.owners ??= (async () => {
+      const { session } = webExtension.storage;
+      const owners = { ...(((await session.get(GROUPS_KEY))[GROUPS_KEY] as Record<string, GroupOwner> | undefined) ?? {}) };
+      if ((await session.get(MATCHED_KEY))[MATCHED_KEY] === true) return owners;
+      for (const group of await chromeApi.tabGroups.query({})) await this.claim(owners, group);
+      await session.set({ [GROUPS_KEY]: owners, [MATCHED_KEY]: true });
+      return owners;
+    })();
     return this.owners;
   }
 

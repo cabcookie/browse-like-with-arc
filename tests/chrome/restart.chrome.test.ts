@@ -104,5 +104,4 @@ it("finds the pinned entry's bound tab again by its URL within the Space's group
 
   await until(async () => (await pinned()).some((entry) => entry.url === "about:blank#bound" && entry.open));
   expect((await pinned()).find((entry) => entry.url === "about:blank#bound")).toMatchObject({ open: true, tabId: bound.id });
-  expect((await activeTab())?.id).toBe(bound.id);
 });

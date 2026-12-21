@@ -7,7 +7,7 @@ import { SPACE_COLORS } from "../../src/core/adapter";
 // storage APIs that keeps its groups the way Chrome does.
 const browser = vi.hoisted(() => ({
   tabs: { create: vi.fn(), group: vi.fn() },
-  tabGroups: { onRemoved: { addListener: vi.fn() }, update: vi.fn() },
+  tabGroups: { onCreated: { addListener: vi.fn() }, onRemoved: { addListener: vi.fn() }, query: vi.fn(), update: vi.fn() },
   storage: {
     local: { get: vi.fn(), set: vi.fn() },
     session: { get: vi.fn(), set: vi.fn() },
@@ -46,6 +46,7 @@ beforeEach(() => {
     },
   );
   browser.tabGroups.update.mockResolvedValue({});
+  browser.tabGroups.query.mockResolvedValue([]);
 });
 
 /** Chrome's tabGroups.onRemoved, as the adapter registered for it. */
