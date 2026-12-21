@@ -2,9 +2,11 @@
 # change to the product on main becomes an unsigned alpha. The plan names the
 # next version (scripts/release/plan.mjs) or stops the run; then the job
 # builds the extension for that tag, lints it, packs it unsigned as
-# browse-like-with-arc-X.Y.Z-alpha.N.xpi, creates the tag and a GitHub
-# prerelease with that file and the notes from the change fragments, and
-# deploys the website, which lists the alpha. One run at a time, so two runs
+# browse-like-with-arc-X.Y.Z-alpha.N.xpi, builds the Chrome package for the
+# same tag and zips it as browse-like-with-arc-X.Y.Z-alpha.N-chrome.zip
+# (ARC-152), creates the tag and a GitHub prerelease with both files and the
+# notes from the change fragments, and deploys the website, which lists the
+# alpha's Firefox file only (GENESIS.md: Chrome shows once the owner wants it). One run at a time, so two runs
 # never take the same number.
 #
 # The alpha is not signed, so it never calls addons.mozilla.org and no step
@@ -56,6 +58,17 @@ jobs:
         env:
           VERSION_NAME: ${{ steps.plan.outputs.version-name }}
         run: pnpm exec web-ext build --source-dir .output/firefox-mv3 --artifacts-dir web-ext-artifacts --filename "browse-like-with-arc-$VERSION_NAME.xpi"
+      - name: Build for Chrome
+        if: steps.plan.outputs.release == 'true'
+        env:
+          ARC_RELEASE: ${{ steps.plan.outputs.tag }}
+        run: pnpm build:chrome
+      - name: Package for Chrome
+        if: steps.plan.outputs.release == 'true'
+        env:
+          VERSION_NAME: ${{ steps.plan.outputs.version-name }}
+        working-directory: .output/chrome-mv3
+        run: zip -r -X "../../web-ext-artifacts/browse-like-with-arc-$VERSION_NAME-chrome.zip" .
       - name: Release notes
         if: steps.plan.outputs.release == 'true'
         run: node scripts/release/notes.mjs > notes.md
@@ -64,7 +77,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.plan.outputs.tag }}
-        run: gh release create "$TAG" web-ext-artifacts/*.xpi --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md --prerelease
+        run: gh release create "$TAG" web-ext-artifacts/*.xpi web-ext-artifacts/*-chrome.zip --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md --prerelease
       - name: Website
         if: steps.plan.outputs.release == 'true'
         env:

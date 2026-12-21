@@ -28,9 +28,9 @@ The alpha is an unsigned build for testing (GENESIS.md, "Releases and website").
 
 1. `scripts/release/plan.mjs` compares `HEAD` with the last alpha tag. When nothing in `src/`, `public/` or `wxt.config.ts` changed, the run stops. Otherwise it names the next tag, `vX.Y.Z-alpha.N`, for the X.Y.Z in `package.json`.
 2. The extension is built for that tag and linted with `web-ext lint --self-hosted`.
-3. `web-ext build` packs the build, unsigned, as `browse-like-with-arc-X.Y.Z-alpha.N.xpi`.
+3. `web-ext build` packs the build, unsigned, as `browse-like-with-arc-X.Y.Z-alpha.N.xpi`. Then `pnpm build:chrome` builds the Chrome package for the same tag (version `X.Y.Z.N`, version name `X.Y.Z-alpha.N`), and `zip` packs it as `browse-like-with-arc-X.Y.Z-alpha.N-chrome.zip` (ARC-152). Chrome loads it unzipped, with "Load unpacked" on `chrome://extensions` in developer mode.
 4. `scripts/release/notes.mjs` writes the notes from the change fragments added since the last alpha.
-5. `gh release create` tags the commit and creates a prerelease with the unsigned `.xpi` and the notes.
+5. `gh release create` tags the commit and creates a prerelease with the unsigned `.xpi`, the Chrome zip and the notes. The website takes only the `.xpi` (`scripts/release/site.mjs`), so it shows Firefox only until the owner wants Chrome shown (GENESIS.md, "Releases and website").
 6. The workflow starts the Pages workflow, which deploys the website again. `scripts/release/site.mjs` reads the GitHub releases and writes into a copy of `site/` the newest alpha and beta on the install page (their files under `downloads/`), their release notes, and the beta's update manifest. Nothing is committed back to `main`.
 
 No step of the Alpha workflow gets the signing secrets, and `scripts/release/sign.mjs` refuses an alpha build. Release Firefox installs only signed add-ons, so the alpha installs only in Firefox Developer Edition or Nightly with `xpinstall.signatures.required` set to `false` in `about:config`, or as a temporary add-on in `about:debugging`, which Firefox removes when it restarts. It does not update on its own; the install page says so, and lists the beta first, as the version for everyday use.
