@@ -4,7 +4,7 @@
 // "command-bar" is on.
 
 import { defineContentScript } from "wxt/utils/define-content-script";
-import { watchCommandKey } from "../adapters/firefox/command-key";
+import { watchCommandKey } from "../adapters/shared/command-key";
 
 export default defineContentScript({
   matches: ["<all_urls>"],

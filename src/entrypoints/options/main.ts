@@ -1,4 +1,4 @@
-import { onCoreReport, sendToCore } from "../../adapters/firefox/options";
+import { onCoreReport, sendToCore } from "../../adapters/shared/options";
 import { showAdoptionSetting } from "./adoption-setting";
 import { showCleanUpSetting } from "./clean-up-setting";
 import { showExperimentalFeatures } from "./experimental-section";

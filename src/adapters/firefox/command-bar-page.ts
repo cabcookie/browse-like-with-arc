@@ -5,7 +5,7 @@ import type { CommandBarChannel, NewTabChannel } from "../../command-bar/channel
 import type { CloseNewTabRequest, CommandBarState, CommandBarStateRequest } from "../../core/command-bar/messages";
 import type { OpenSearchResultRequest, SearchSpaceRequest, SearchTarget } from "../../core/visits/messages";
 import type { SearchResult } from "../../core/visits/search";
-import type { CloseOverlayMessage } from "./command-bar-overlay-names";
+import type { CloseOverlayMessage } from "../shared/command-bar-overlay-names";
 import { firefox } from "./firefox";
 
 /**

@@ -16,7 +16,7 @@ const browser = vi.hoisted(() => ({
 vi.mock("wxt/browser", () => ({ browser }));
 
 const { FirefoxAdapter } = await import("../../src/adapters/firefox/adapter");
-const { FirefoxSidebarChannel, SIDEBAR_PORT } = await import("../../src/adapters/firefox/sidebar");
+const { SharedSidebarChannel, SIDEBAR_PORT } = await import("../../src/adapters/shared/sidebar");
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -70,7 +70,7 @@ describe("the sidebar panel's end of the channel", () => {
     browser.runtime.connect.mockReturnValue(port);
     const listener = vi.fn();
 
-    new FirefoxSidebarChannel().onState(listener);
+    new SharedSidebarChannel().onState(listener);
     port.receive({ type: "sidebarState", state: { activeSpaceId: "a" } });
     port.receive({ type: "somethingElse" });
 
@@ -83,7 +83,7 @@ describe("the sidebar panel's end of the channel", () => {
     browser.runtime.connect.mockReturnValue(port);
     const onState = vi.fn();
     const onReport = vi.fn();
-    const channel = new FirefoxSidebarChannel();
+    const channel = new SharedSidebarChannel();
 
     channel.onReport(onReport);
     channel.onState(onState);
@@ -108,7 +108,7 @@ describe("the sidebar panel's end of the channel", () => {
     const second = fakePort();
     browser.runtime.connect.mockReturnValueOnce(first).mockReturnValueOnce(second);
     const listener = vi.fn();
-    new FirefoxSidebarChannel().onState(listener);
+    new SharedSidebarChannel().onState(listener);
 
     first.disconnect();
     await vi.runAllTimersAsync();
@@ -121,21 +121,21 @@ describe("the sidebar panel's end of the channel", () => {
   it("sends an action to the core and returns its answer", async () => {
     browser.runtime.sendMessage.mockResolvedValue(true);
 
-    await expect(new FirefoxSidebarChannel().send({ type: "reloadTab", tabId: 7 })).resolves.toBe(true);
+    await expect(new SharedSidebarChannel().send({ type: "reloadTab", tabId: 7 })).resolves.toBe(true);
     expect(browser.runtime.sendMessage).toHaveBeenCalledWith({ type: "reloadTab", tabId: 7 });
   });
 
   it("knows the window the panel is in", async () => {
     browser.windows.getCurrent.mockResolvedValue({ id: 3 });
 
-    await expect(new FirefoxSidebarChannel().windowId()).resolves.toBe(3);
+    await expect(new SharedSidebarChannel().windowId()).resolves.toBe(3);
   });
 
   it("copies text to the clipboard", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
 
-    await new FirefoxSidebarChannel().copy("https://example.com/");
+    await new SharedSidebarChannel().copy("https://example.com/");
 
     expect(writeText).toHaveBeenCalledWith("https://example.com/");
     vi.unstubAllGlobals();

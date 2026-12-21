@@ -7,7 +7,7 @@
 // the keyboard back where it had it, and the bar forgets what was typed.
 
 import { isCloseOverlayMessage, OVERLAY_HOST, OVERLAY_PAGE } from "./command-bar-overlay-names";
-import { firefox } from "./firefox";
+import { webExtension } from "./browser";
 
 /** The scrim of the confirmations and the bar's card, after docs/design/sidebar.html (frame 27). */
 const STYLE = `
@@ -58,7 +58,7 @@ export function showOverlay(): Promise<boolean> {
   const scrim = document.createElement("div");
   scrim.className = "scrim";
   const frame = document.createElement("iframe");
-  frame.src = firefox.runtime.getURL(OVERLAY_PAGE);
+  frame.src = webExtension.runtime.getURL(OVERLAY_PAGE);
   frame.title = "Command bar";
   root.append(style, scrim, frame);
 
@@ -98,7 +98,7 @@ export function showOverlay(): Promise<boolean> {
 function closeOnRequest(): void {
   if (state.browseLikeWithArcListens) return;
   state.browseLikeWithArcListens = true;
-  firefox.runtime.onMessage.addListener((message) => {
+  webExtension.runtime.onMessage.addListener((message) => {
     if (!isCloseOverlayMessage(message)) return undefined;
     state.browseLikeWithArcOverlay?.close();
     return Promise.resolve();

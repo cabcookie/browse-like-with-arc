@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { nameInPage, restoreInPage } from "../../src/adapters/firefox/page-title";
+import { nameInPage, restoreInPage } from "../../src/adapters/shared/page-title";
 
 // The Firefox adapter's tab titles (ARC-76), with the `browser` object
 // replaced by a mock: the page script runs in the bound tab's top page only,

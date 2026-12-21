@@ -15,7 +15,7 @@ const browser = vi.hoisted(() => ({
 vi.mock("wxt/browser", () => ({ browser }));
 
 const { FirefoxAdapter } = await import("../../src/adapters/firefox/adapter");
-const { onCoreReport, OPTIONS_PORT } = await import("../../src/adapters/firefox/options");
+const { onCoreReport, OPTIONS_PORT } = await import("../../src/adapters/shared/options");
 
 beforeEach(() => {
   vi.resetAllMocks();

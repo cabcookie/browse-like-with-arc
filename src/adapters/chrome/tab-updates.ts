@@ -7,7 +7,7 @@ import {
   type ListenToTabUpdates,
   type TabProperty,
   type TabUpdateListener,
-} from "../firefox/tab-updates";
+} from "../shared/tab-updates";
 
 export const chromeTabUpdates: ListenToTabUpdates = <Tab>(
   properties: TabProperty[],

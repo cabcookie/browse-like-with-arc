@@ -5,7 +5,7 @@
 import type { SidebarPort } from "../../core/adapter";
 import type { Report, SidebarChannel, SidebarReport, SidebarRequest } from "../../core/sidebar/channel";
 import type { SidebarState } from "../../core/sidebar/state";
-import { firefox, type RuntimePort } from "./firefox";
+import { webExtension, type RuntimePort } from "./browser";
 
 export const SIDEBAR_PORT = "sidebar";
 
@@ -29,11 +29,11 @@ const isReport = (message: unknown): message is SidebarReport =>
   typeof message === "object" && message !== null && REPORTS.includes((message as { type?: unknown }).type);
 
 /** The panel's end. */
-export class FirefoxSidebarChannel implements SidebarChannel {
+export class SharedSidebarChannel implements SidebarChannel {
   private readonly reportListeners: Report[] = [];
 
   async windowId(): Promise<number> {
-    const window = await firefox.windows.getCurrent();
+    const window = await webExtension.windows.getCurrent();
     if (window.id === undefined) throw new Error("The sidebar's window has no id");
     return window.id;
   }
@@ -42,7 +42,7 @@ export class FirefoxSidebarChannel implements SidebarChannel {
     // The port closes when the background script stops, for example after
     // an update; the panel then connects to the new one.
     const connect = () => {
-      const port = firefox.runtime.connect({ name: SIDEBAR_PORT });
+      const port = webExtension.runtime.connect({ name: SIDEBAR_PORT });
       port.onMessage.addListener((message) => {
         if (isStateMessage(message)) listener(message.state);
         else if (isReport(message)) for (const report of this.reportListeners) report(message);
@@ -57,7 +57,7 @@ export class FirefoxSidebarChannel implements SidebarChannel {
   }
 
   send(request: SidebarRequest): Promise<unknown> {
-    return firefox.runtime.sendMessage(request);
+    return webExtension.runtime.sendMessage(request);
   }
 
   async copy(text: string): Promise<void> {

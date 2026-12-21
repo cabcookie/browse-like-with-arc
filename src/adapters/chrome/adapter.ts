@@ -1,23 +1,31 @@
-// The Chrome adapter (ARC-138): the Firefox adapter, whose browser.* calls
-// Chrome 158 mostly has (docs/spikes/chrome.md, §6), with the parts the core
-// calls at its start replaced where Chrome differs. It makes the core start
-// in Chrome; the Chrome design's adapters make it work there.
+// The Chrome adapter (ARC-138, ARC-140): the shared parts
+// (src/adapters/shared/), Chrome's own parts, and stand-ins where the Chrome
+// design's adapters (docs/design/chrome.md, "Adapter plan") are still to be
+// built. It makes the core start in Chrome; those adapters make it work there.
 
-import { FirefoxAdapter } from "../firefox/adapter";
-import { FirefoxTabList } from "../firefox/tab-list";
-import { FirefoxTabs } from "../firefox/tabs";
-import { FirefoxVisits } from "../firefox/visits";
+import { SharedAdapter } from "../shared/adapter";
 import { ChromeBookmarks } from "./bookmarks";
-import { ChromeCommandBar, ChromeCommands, ChromeSpaceIds, ChromeTabVisibility } from "./stand-ins";
-import { chromeTabUpdates } from "./tab-updates";
+import {
+  ChromeCommandBar,
+  ChromeCommands,
+  ChromeCopyUrl,
+  ChromeSearch,
+  ChromeSpaceIds,
+  ChromeTabList,
+  ChromeTabs,
+  ChromeTabVisibility,
+  ChromeVisits,
+} from "./stand-ins";
 
-export class ChromeAdapter extends FirefoxAdapter {
-  override readonly containers = new ChromeSpaceIds();
-  override readonly bookmarks = new ChromeBookmarks();
-  override readonly tabs = new FirefoxTabs(chromeTabUpdates);
-  override readonly tabList = new FirefoxTabList(chromeTabUpdates);
-  override readonly visits = new FirefoxVisits(chromeTabUpdates);
-  override readonly tabVisibility = new ChromeTabVisibility();
-  override readonly commands = new ChromeCommands();
-  override readonly commandBar = new ChromeCommandBar();
+export class ChromeAdapter extends SharedAdapter {
+  readonly containers = new ChromeSpaceIds();
+  readonly bookmarks = new ChromeBookmarks();
+  readonly tabs = new ChromeTabs();
+  readonly tabList = new ChromeTabList();
+  readonly commands = new ChromeCommands();
+  readonly copyUrl = new ChromeCopyUrl();
+  readonly tabVisibility = new ChromeTabVisibility();
+  readonly search = new ChromeSearch();
+  readonly visits = new ChromeVisits();
+  readonly commandBar = new ChromeCommandBar();
 }
