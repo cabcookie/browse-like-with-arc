@@ -30,6 +30,11 @@ export type SpaceColor = (typeof SPACE_COLORS)[number];
 
 /** Containers: the cookie stores that keep Spaces apart. */
 export interface ContainerAdapter {
+  /**
+   * The colours the user may pick for a Space, where they are not Firefox's
+   * eight (PICKABLE_COLORS): Chrome offers all nine group colours (ARC-148).
+   */
+  readonly pickableColors?: readonly SpaceColor[];
   /** Creates a container and returns its id (Firefox's `cookieStoreId`). */
   create(name: string, color: SpaceColor, icon: string): Promise<string>;
   update(id: string, changes: { name?: string; color?: SpaceColor }): Promise<void>;
