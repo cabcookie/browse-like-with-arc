@@ -51,7 +51,7 @@ export abstract class SharedCommandBar implements CommandBarAdapter {
    * in a web page's iframe no `tabs`: the request goes on to the overlay's
    * script in that tab.
    */
-  onCommandKey(listener: (tab: CommandTab) => Promise<void> | void): void {
+  onCommandKey(listener: (tab?: CommandTab) => Promise<void> | void): void {
     webExtension.runtime.onMessage.addListener((message, sender) => {
       const isKey = isCommandKeyMessage(message);
       if (!isKey && !isCloseOverlayMessage(message)) return undefined;
@@ -76,7 +76,7 @@ export abstract class SharedCommandBar implements CommandBarAdapter {
     return (await webExtension.runtime.getPlatformInfo()).os === "mac";
   }
 
-  newTabPage(): string {
+  newTabPage(): string | undefined {
     // WXT writes the newtab entrypoint as newtab.html, named in chrome_url_overrides.
     return webExtension.runtime.getURL("/newtab.html");
   }

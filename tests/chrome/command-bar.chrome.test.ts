@@ -57,6 +57,15 @@ describe.skipIf(!display)("the command bar in Chrome", () => {
       "chrome.runtime.getContexts({ contextTypes: ['POPUP'] }).then((contexts) => contexts.length)",
     );
 
+  /** The tag of the element that has the keyboard in the open popup, read from the harness's messenger page. */
+  const popupFocus = async () => {
+    const messenger = chrome.context.pages().find((page) => page.url().endsWith("/options.html"));
+    return messenger?.evaluate(() => {
+      const views = (chrome as unknown as { extension: { getViews(filter: { type: string }): Window[] } }).extension;
+      return views.getViews({ type: "popup" })[0]?.document.activeElement?.tagName;
+    });
+  };
+
   it("shows the bar over a web page on the key the user bound", async () => {
     const page = await chrome.context.newPage();
     await page.goto(address);
@@ -77,6 +86,7 @@ describe.skipIf(!display)("the command bar in Chrome", () => {
     await chrome.press("ctrl+l");
 
     await expect.poll(popups, { timeout: 5000 }).toBe(1);
+    await expect.poll(popupFocus, { timeout: 5000 }).toBe("INPUT");
     expect(await chrome.evaluateInWorker("chrome.action.getPopup({})")).toBe("");
     await chrome.press("Escape");
     await expect.poll(popups, { timeout: 5000 }).toBe(0);

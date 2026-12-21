@@ -5,7 +5,7 @@ import type { BrowserAdapter } from "./adapter";
 import type { CommandTab } from "./command-bar/adapter";
 import { barAddress } from "./command-bar/address";
 import { isCloseNewTabRequest, isCommandBarStateRequest, type CommandBarState } from "./command-bar/messages";
-import { closeNewTab, newTabAddress } from "./command-bar/new-tab";
+import { closeNewTab, newTabAddress, NO_NEW_TAB_PAGE } from "./command-bar/new-tab";
 import { openCommandBar } from "./command-bar/open";
 import { COMMAND_BAR_COMMAND, followCommandBarKey } from "./command-bar/popup";
 import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
@@ -94,7 +94,9 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   };
   const temporaryTabs = new TemporaryTabs(adapter, spaces, bound);
   const experimental = new ExperimentalFlags(adapter.storage);
-  const newTabPage = newTabAddress(adapter.commandBar.newTabPage(), () => experimental.isOn(COMMAND_BAR_FEATURE));
+  const page = adapter.commandBar.newTabPage();
+  // Chrome keeps its own new tab page (ARC-151): the New tab row opens it, as ⌘T does.
+  const newTabPage = page ? newTabAddress(page, () => experimental.isOn(COMMAND_BAR_FEATURE)) : NO_NEW_TAB_PAGE;
   const adoption = new Adoption(adapter, spaces, newTabPage);
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
