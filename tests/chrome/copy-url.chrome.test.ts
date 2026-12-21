@@ -61,9 +61,8 @@ describe.skipIf(!display)("Copy URL in Chrome", () => {
       const url = `about:blank#copy-${round}`;
       const page = await show(url);
       setClipboard("before");
-      const since = performance.now();
-      await chrome.press("alt+shift+y", { wait: 0 });
-      times.push(await untilClipboard(url, since));
+      const pressed = await chrome.press("alt+shift+y", { wait: 0 });
+      times.push(await untilClipboard(url, pressed));
       await page.close();
     }
     // The first press opens the offscreen document; the PR reports both.
