@@ -71,9 +71,10 @@ export type Chrome = {
   /**
    * A real key press on Chrome's focused window, through the X server, such as
    * "ctrl+shift+y" (xdotool's names); headed only. Brings the window to the
-   * front first, so the press reaches it.
+   * front first, so the press reaches it. Resolves `wait` ms after the press
+   * (300 unless given), for the extension to act on it.
    */
-  press(keys: string): Promise<void>;
+  press(keys: string, options?: { wait?: number }): Promise<void>;
   /**
    * A real click on the extension's toolbar button in the focused window;
    * headed, with `pinButton`, only. Say whether the window's side panel is
@@ -260,11 +261,11 @@ export const startChrome = async ({
         await extensions.close();
         return report;
       },
-      async press(keys: string) {
+      async press(keys: string, { wait = 300 } = {}) {
         if (!headed) throw new Error("press() needs startChrome({ headed: true })");
         focusChrome();
         execFileSync("xdotool", ["key", "--clearmodifiers", keys]);
-        await sleep(300);
+        await sleep(wait);
       },
       async clickToolbarButton({ panelOpen = false } = {}) {
         if (!headed || !pinButton) throw new Error("clickToolbarButton() needs startChrome({ headed: true, pinButton: true })");
