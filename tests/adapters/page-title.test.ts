@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { nameInPage, restoreInPage } from "../../src/adapters/firefox/page-title";
+import { nameInPage, restoreInPage } from "../../src/adapters/shared/page-title";
 
 // The script in a bound tab's page (ARC-76): it shows the entry's name as the
 // page's title, keeps it while the page changes its own, and gives the page

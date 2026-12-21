@@ -5,7 +5,7 @@
 
 import type { ImageAdapter } from "../../core/adapter";
 
-export class FirefoxImages implements ImageAdapter {
+export class SharedImages implements ImageAdapter {
   async scaleDown(url: string, size: number): Promise<string | undefined> {
     if (!url.startsWith("data:image/")) return undefined;
     try {

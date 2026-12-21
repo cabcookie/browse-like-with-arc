@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FirefoxImages } from "../../src/adapters/firefox/images";
+import { SharedImages } from "../../src/adapters/shared/images";
 
 // ARC-71: the Firefox adapter scales a favicon down only from a data: image
 // the tab already holds, so it never loads anything from the web.
@@ -26,7 +26,7 @@ describe("Firefox's scaling of a favicon", () => {
   it("never loads an image from a web address", async () => {
     vi.stubGlobal("Image", FakeImage);
 
-    expect(await new FirefoxImages().scaleDown("https://docs.example/icon.png", 32)).toBeUndefined();
+    expect(await new SharedImages().scaleDown("https://docs.example/icon.png", 32)).toBeUndefined();
     expect(images).toEqual([]);
   });
 
@@ -40,6 +40,6 @@ describe("Firefox's scaling of a favicon", () => {
       },
     );
 
-    expect(await new FirefoxImages().scaleDown("data:image/png;base64,YnJva2Vu", 32)).toBeUndefined();
+    expect(await new SharedImages().scaleDown("data:image/png;base64,YnJva2Vu", 32)).toBeUndefined();
   });
 });

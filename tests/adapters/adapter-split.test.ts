@@ -57,9 +57,11 @@ describe("the adapters, split into shared and browser-specific parts (ARC-140)",
     expect(filesIn("shared")).toEqual(expect.arrayContaining(SHARED));
   });
 
-  it("keep no copy of a shared file in src/adapters/firefox/", () => {
-    const firefox = filesIn("firefox");
-    expect(SHARED.filter((file) => firefox.includes(file))).toEqual([]);
+  it("keep no copy of a shared file in src/adapters/firefox/, only Firefox's part of it, built on the shared one", () => {
+    const copies = SHARED.filter((file) => filesIn("firefox").includes(file)).filter(
+      (file) => !source("firefox", file).includes(`from "../shared/${file.replace(/\.ts$/, "")}"`),
+    );
+    expect(copies).toEqual([]);
   });
 
   it("call nothing in src/adapters/shared/ that only Firefox has", () => {

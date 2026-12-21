@@ -4,7 +4,7 @@
 // own title the core kept, and nothing else.
 
 import type { ShownName, TabTitleAdapter } from "../../core/adapter";
-import { firefox } from "./firefox";
+import { webExtension } from "./browser";
 import { nameInPage, restoreInPage } from "./page-title";
 
 /**
@@ -15,17 +15,17 @@ import { nameInPage, restoreInPage } from "./page-title";
  */
 const refused = () => undefined;
 
-export class FirefoxTabTitles implements TabTitleAdapter {
+export class SharedTabTitles implements TabTitleAdapter {
   async name(tabId: number, name: string, ownTitle?: string): Promise<void> {
     const args: [string] | [string, string] = ownTitle === undefined ? [name] : [name, ownTitle];
-    await firefox.scripting.executeScript({ target: { tabId }, func: nameInPage, args }).then(refused, refused);
+    await webExtension.scripting.executeScript({ target: { tabId }, func: nameInPage, args }).then(refused, refused);
   }
 
   async restore(tabId: number, shown?: ShownName): Promise<void> {
     const target = { tabId };
     const run = shown
-      ? firefox.scripting.executeScript({ target, func: restoreInPage, args: [shown.name, shown.ownTitle] })
-      : firefox.scripting.executeScript({ target, func: restoreInPage });
+      ? webExtension.scripting.executeScript({ target, func: restoreInPage, args: [shown.name, shown.ownTitle] })
+      : webExtension.scripting.executeScript({ target, func: restoreInPage });
     await run.then(refused, refused);
   }
 }

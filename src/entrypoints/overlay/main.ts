@@ -6,7 +6,7 @@
 import { mount } from "svelte";
 import { closeOverlay, FirefoxCommandBarChannel } from "../../adapters/firefox/command-bar-page";
 import CommandBar from "../../command-bar/CommandBar.svelte";
-import { commandBarKeys } from "../../adapters/firefox/command-key";
+import { commandBarKeys } from "../../adapters/shared/command-key";
 import "../../command-bar/command-bar.css";
 import "./overlay.css";
 

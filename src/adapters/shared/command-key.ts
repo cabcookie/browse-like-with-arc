@@ -21,7 +21,7 @@ import {
   type StoredCommandBarKey,
 } from "../../core/command-bar/command-key";
 import { PAGE_KEYS, pageKeyCommand, type PageCommandMessage, type StoredPageKeys } from "../../core/page-keys";
-import { firefox } from "./firefox";
+import { webExtension } from "./browser";
 
 const shortcutOf = (value: unknown): string | undefined =>
   typeof value === "object" && value !== null ? (value as Partial<StoredCommandBarKey>).shortcut : undefined;
@@ -33,11 +33,11 @@ const shortcutOf = (value: unknown): string | undefined =>
 export function commandBarKeys(): (event: KeyboardEvent) => boolean {
   const mac = /Mac/i.test(navigator.platform);
   let shortcut: string | undefined;
-  firefox.storage.local.get(COMMAND_BAR_KEY).then(
+  webExtension.storage.local.get(COMMAND_BAR_KEY).then(
     (stored) => (shortcut = shortcutOf(stored[COMMAND_BAR_KEY])),
     () => undefined,
   );
-  firefox.storage.onChanged.addListener((changes, area) => {
+  webExtension.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && COMMAND_BAR_KEY in changes) shortcut = shortcutOf(changes[COMMAND_BAR_KEY]?.newValue);
   });
   return (event) => isCommandKey(event, mac) || matchesShortcut(event, shortcut, mac);
@@ -46,11 +46,11 @@ export function commandBarKeys(): (event: KeyboardEvent) => boolean {
 /** The keys the core stored for pages, followed as they change; undefined until they are read. */
 function pageKeys(): () => StoredPageKeys | undefined {
   let keys: StoredPageKeys | undefined;
-  firefox.storage.local.get(PAGE_KEYS).then(
+  webExtension.storage.local.get(PAGE_KEYS).then(
     (stored) => (keys = stored[PAGE_KEYS] as StoredPageKeys | undefined),
     () => undefined,
   );
-  firefox.storage.onChanged.addListener((changes, area) => {
+  webExtension.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && PAGE_KEYS in changes) keys = changes[PAGE_KEYS]?.newValue as StoredPageKeys | undefined;
   });
   return () => keys;
@@ -71,7 +71,7 @@ export function watchCommandKey(): void {
       event.preventDefault();
       event.stopImmediatePropagation();
       const message: CommandKeyMessage | PageCommandMessage = barKey ? { type: "commandKey" } : { type: "pageCommand", command: command! };
-      firefox.runtime.sendMessage(message).catch(() => undefined);
+      webExtension.runtime.sendMessage(message).catch(() => undefined);
     },
     true,
   );

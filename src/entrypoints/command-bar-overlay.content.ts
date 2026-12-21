@@ -4,7 +4,7 @@
 // whether the bar's field got the keyboard, is the injection's result.
 
 import { defineContentScript } from "wxt/utils/define-content-script";
-import { showOverlay } from "../adapters/firefox/command-bar-overlay";
+import { showOverlay } from "../adapters/shared/command-bar-overlay";
 
 export default defineContentScript({
   matches: ["<all_urls>"],
