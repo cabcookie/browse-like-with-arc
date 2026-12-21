@@ -349,6 +349,8 @@ The chip expands that Space's tabs in the strip (spike §2). The panel still sho
 
 **Decided:** A, by Carsten on 2026-12-11 (ARC-137). The user moved the tab on purpose; no bookmark is touched (principle 1), and adoption never undoes the user's move (core change 1).
 
+Built (ARC-150): choices 1 to 3 through `ContainerAdapter.onOpened` and `onChanged` and `TabAdapter.onContainerChanged`. A selected tab dragged into another Space's group brings that Space along, as any selected tab of another Space does (ARC-107). The Chrome tests make each change through the tabGroups and tabs API, since a test cannot click Chrome's tab strip; a real chip click and drag are **to verify by hand** in the alpha.
+
 ### 4. The two free places for suggested keys
 
 The spike saw Chrome assign only Ctrl+Shift+Y and Alt+Shift+Y (spike §4); this design uses both.

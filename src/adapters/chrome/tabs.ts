@@ -5,6 +5,7 @@ import type { ActiveTab, Tab, TabAdapter } from "../../core/adapter";
 import { chromeApi, type ChromeTab } from "./chrome";
 import type { SpaceGroups } from "./space-groups";
 import { chromeTabUpdates } from "./tab-updates";
+import { onUpdated } from "../shared/tab-updates";
 
 export class ChromeTabs implements TabAdapter {
   constructor(private readonly groups: SpaceGroups) {}
@@ -51,6 +52,22 @@ export class ChromeTabs implements TabAdapter {
 
   onRemoved(listener: (tabId: number) => void): void {
     chromeApi.tabs.onRemoved.addListener((tabId) => listener(tabId));
+  }
+
+  /**
+   * Reports each tab that changed group, with its container once the
+   * adapter's own groupings are done: a tab the adapter put in its Space's
+   * group reports its Space, one the user dragged reports where it went (ARC-150).
+   */
+  onContainerChanged(listener: (tab: Tab) => void): void {
+    onUpdated<ChromeTab>().addListener((tabId, changes) => {
+      if (!("groupId" in changes)) return;
+      void (async () => {
+        await this.groups.settled();
+        const tab = await this.get(tabId);
+        if (tab) listener(tab);
+      })();
+    });
   }
 
   onUpdated(listener: (tab: Tab) => void): void {
