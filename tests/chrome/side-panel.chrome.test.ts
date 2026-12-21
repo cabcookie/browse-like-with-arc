@@ -80,7 +80,23 @@ describe.skipIf(!display)("the side panel in Chrome", () => {
     expect(panel?.focused).toBe("BODY");
   });
 
+  /**
+   * Resolves once the extension heard that a panel opened (sidePanel.onOpened),
+   * as it has long before a person presses the key a second time.
+   */
+  const panelKnown = async () => {
+    for (let tries = 0; tries < 100; tries++) {
+      const open = await chrome.evaluateInWorker<number[] | undefined>(
+        'chrome.storage.session.get("chromeSidePanels").then((items) => items.chromeSidePanels)',
+      );
+      if (open && open.length > 0) return;
+      await sleep(50);
+    }
+    throw new Error("The extension did not hear that the panel opened");
+  };
+
   it("closes on the same key", async () => {
+    await panelKnown();
     await chrome.press("ctrl+shift+y");
     await panelCount(0);
   });

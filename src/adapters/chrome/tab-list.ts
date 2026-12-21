@@ -2,19 +2,27 @@
 // container is its group's Space, or none outside every group. A tab the
 // adapter opens is reported only once it is in its Space's group, so the core
 // never takes it for a tab outside every Space. Adoption moves a tab into the
-// Space's group (ARC-142); a tab whose group changed is reported as moved.
+// Space's group (ARC-142); a tab whose group changed is reported as moved. A
+// tab's favicon is reported as a data: image (ARC-146).
 
 import type { NewTab, OpenTab, TabListAdapter } from "../../core/tabs/adapter";
 import { onUpdated } from "../shared/tab-updates";
 import { chromeApi, type ChromeTab } from "./chrome";
+import type { ChromeFavicons } from "./favicons";
 import { UNGROUPED, type SpaceGroups } from "./space-groups";
 import { chromeTabUpdates } from "./tab-updates";
 
 export class ChromeTabList implements TabListAdapter {
-  constructor(private readonly groups: SpaceGroups) {}
+  constructor(
+    private readonly groups: SpaceGroups,
+    private readonly favicons: ChromeFavicons,
+  ) {}
 
   private async toOpenTab(tab: ChromeTab): Promise<OpenTab> {
-    const container = await this.groups.containerOf(tab);
+    const [container, favIconUrl] = await Promise.all([
+      this.groups.containerOf(tab),
+      this.favicons.dataImage(tab.url, tab.favIconUrl),
+    ]);
     return {
       id: tab.id ?? -1,
       windowId: tab.windowId ?? -1,
@@ -23,7 +31,7 @@ export class ChromeTabList implements TabListAdapter {
       containerId: container === UNGROUPED ? undefined : container,
       url: tab.url ?? "",
       title: tab.title ?? "",
-      favIconUrl: tab.favIconUrl,
+      favIconUrl,
     };
   }
 
