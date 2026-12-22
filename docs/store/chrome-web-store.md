@@ -1,6 +1,6 @@
-# Chrome Web Store listing: draft for the owner
+# Chrome Web Store listing
 
-**Status: draft, waiting for the owner (ARC-165).** The listing text is the owner's (GENESIS.md, "Reserved for the owner"). An agent wrote this draft from GENESIS.md and `docs/design/chrome.md`. The owner approves it or rewrites it, then pastes it into the Chrome Web Store Developer Console. Nothing here is published by the factory.
+**Status: approved by the owner on 2026-12-22 (ARC-165).** The listing text is the owner's (GENESIS.md, "Reserved for the owner"). An agent drafted it from GENESIS.md and `docs/design/chrome.md`, and the owner approved it as it stands. The owner pastes it into the Chrome Web Store Developer Console; nothing here is published by the factory. A change to this text needs the owner's approval again.
 
 Every field below names the Developer Console tab it belongs to. The limits are the store's as of December 2026.
 
@@ -18,7 +18,7 @@ The store takes the summary from the manifest's `description`, at most 132 chara
 
 > Brings the Arc browser's sidebar workflow to Chrome.
 
-Optional, longer alternative (111 characters). Using it means changing `description` in `wxt.config.ts`'s Chrome manifest, in a ticket of its own:
+The owner kept today's description. A longer alternative (111 characters) stays on file; using it would mean changing `description` in `wxt.config.ts`'s Chrome manifest, in a ticket of its own:
 
 > Arc-style Spaces and a sidebar that keeps pinned pages and open tabs in one list, built on Chrome's tab groups.
 
