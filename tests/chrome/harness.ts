@@ -95,6 +95,13 @@ export type StartOptions = {
   continueWhereLeftOff?: boolean;
   /** Pins the extension's button to the toolbar, as the setup's first step asks the user to (ARC-144). */
   pinButton?: boolean;
+  /**
+   * The window's size in a headed Chrome, at the screen's top left, with the
+   * page as large as the window leaves it, for the store's screenshots (ARC-166).
+   */
+  windowSize?: { width: number; height: number };
+  /** More command-line switches for Chrome, such as `--host-resolver-rules` for demo pages (ARC-166). */
+  args?: string[];
 };
 
 /**
@@ -164,6 +171,8 @@ export const startChrome = async ({
   headed = false,
   continueWhereLeftOff = false,
   pinButton = false,
+  windowSize,
+  args = [],
 }: StartOptions = {}): Promise<Chrome> => {
   const profile = mkdtempSync(join(tmpdir(), "arc-chrome-"));
   if (continueWhereLeftOff) {
@@ -182,7 +191,10 @@ export const startChrome = async ({
     chromium.launchPersistentContext(profile, {
       channel: "chromium",
       headless: !headed,
+      ...(windowSize && { viewport: null }),
       args: [
+        ...(windowSize ? [`--window-size=${windowSize.width},${windowSize.height}`, "--window-position=0,0"] : []),
+        ...args,
         `--disable-extensions-except=${extensionDir}`,
         `--load-extension=${extensionDir}`,
         "--no-first-run",

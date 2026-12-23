@@ -59,7 +59,22 @@ The owner kept today's description. A longer alternative (111 characters) stays 
 - Language: English.
 - Homepage URL: https://cabcookie.github.io/browse-like-with-arc
 - Support URL: https://github.com/cabcookie/browse-like-with-arc/issues
-- Graphics: screenshots, the 128 px icon and the small promo tile come from ARC-166.
+- Graphics: see "Graphics" below.
+
+### Graphics
+
+The screenshots are in `docs/store/images/`, at the store's 1280 × 800 (ARC-166). The owner chooses which ones go into the listing, and in which order:
+
+| File | What it shows |
+| --- | --- |
+| `1-side-panel.png` | The side panel with the Work Space: pinned pages, a folder, temporary tabs; the other Spaces' groups collapsed in the tab strip |
+| `2-command-bar.png` | The command bar over a page, with a pinned page found by "ro" |
+| `3-another-space.png` | The Personal Space after a switch: its own pinned pages and its own group |
+| `4-setup.png` | The guided setup's first step |
+
+`pnpm store:screenshots` takes them again, from the current Chrome build: a headed Chrome under Xvfb with demo Spaces and demo pages that a local server serves under made-up `.example` hosts, so no screenshot shows a real site or anyone's data (`tests/store/screenshots.store.ts`). It needs `xvfb-run`, ImageMagick's `import`, `xdotool` and `openbox`, as the headed Chrome tests do.
+
+**Still missing: the extension's icon.** The extension has no icon of its own today: Chrome shows a grey letter "B" in the toolbar and the side panel, as the screenshots show. The store needs a 128 × 128 icon, and the small promo tile (440 × 280) is made from it. The icon is the product's look, so it is the owner's (ARC-166).
 
 ## Privacy practices tab
 
