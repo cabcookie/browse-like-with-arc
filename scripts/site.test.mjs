@@ -20,6 +20,7 @@ const PAGES = {
   "documentation: shortcuts": "docs/shortcuts.html",
   "documentation: Spaces": "docs/spaces.html",
   "documentation: switch versions": "docs/switch.html",
+  "privacy policy": "privacy.html",
 };
 
 for (const [name, path] of Object.entries(PAGES)) {
@@ -115,6 +116,18 @@ test("the landing page links to every other page", () => {
   const html = read("site/index.html");
   for (const path of Object.values(PAGES).filter((p) => p !== "index.html")) {
     assert.ok(html.includes(`href="${path}"`), `no link to ${path}`);
+  }
+});
+
+test("the privacy policy says that nothing leaves the device, what stays on it, and covers both browsers (ARC-167)", () => {
+  const text = read("site/privacy.html").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  assert.match(text, /collects no data/);
+  assert.match(text, /sends nothing/);
+  assert.match(text, /no server/);
+  assert.match(text, /Firefox and Chrome/);
+  for (const kept of ["Spaces", "visited pages", "settings"]) assert.match(text, new RegExp(kept), kept);
+  for (const permission of ["bookmarks", "tabs", "tabGroups", "storage", "scripting", "search", "sidePanel", "offscreen", "clipboardWrite", "favicon", "contextualIdentities", "cookies", "tabHide"]) {
+    assert.match(text, new RegExp(`\\b${permission}\\b`), permission);
   }
 });
 
