@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy policy · Browse-like-with-Arc</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <nav>
+      <a href="index.html">Browse-like-with-Arc</a>
+      <a href="install.html">Install</a>
+      <a href="release-notes.html">Release notes</a>
+      <a href="docs/install.html">Documentation</a>
+    </nav>
+    <main>
+      <h1>Privacy policy</h1>
+      <p>
+        Browse-like-with-Arc is a browser extension for Firefox and Chrome. It collects no data
+        and sends nothing anywhere. It has no server, no account, no analytics and no ads.
+        Everything it keeps stays in your browser profile, on your computer.
+      </p>
+
+      <h2>What the extension keeps on your computer</h2>
+      <ul>
+        <li>
+          <strong>Your Spaces and pinned tabs</strong>, as ordinary bookmarks in the folder
+          Other Bookmarks › Spaces. If you use Firefox Sync or Chrome Sync, your browser syncs
+          them like any other bookmark; the extension itself sends nothing.
+        </li>
+        <li>
+          <strong>Which open tab belongs to which pinned tab and Space</strong>, and the small
+          site icons of your pinned tabs, in the extension's local storage.
+        </li>
+        <li>
+          <strong>Your settings</strong>, in the extension's local storage. "Export settings" saves
+          them to a file only when you ask for it.
+        </li>
+        <li>
+          <strong>Visited pages per Space</strong>, only while the experimental command bar is on:
+          the address, title and icon of pages you opened in a Space, so the command bar can find
+          them. The extension does not read your browser's history. "Forget visited pages" in the
+          extension's settings deletes the list.
+        </li>
+      </ul>
+      <p>
+        Uninstalling the extension deletes its local storage. Your bookmarks stay, as bookmarks
+        always do.
+      </p>
+
+      <h2>What the extension reads in web pages</h2>
+      <p>
+        A small script in each page shows a pinned tab's name as the page's title and listens
+        for the extension's own keys, such as the one that opens the command bar. It reads
+        nothing else in the page, stores nothing from it and sends nothing.
+      </p>
+
+      <h2>Why it asks for each permission</h2>
+      <ul>
+        <li><code>bookmarks</code>: your Spaces and pinned tabs are bookmarks in the Spaces folder.</li>
+        <li><code>tabs</code>: to list a Space's tabs with their titles and icons, find a pinned tab's open tab, and copy the current address.</li>
+        <li><code>storage</code>: to keep the settings and the state listed above, locally.</li>
+        <li><code>scripting</code>, with access to all sites: for the script in each page described above.</li>
+        <li><code>search</code>: text you type in the sidebar's address field that is no address is searched with your default search engine.</li>
+        <li><code>clipboardWrite</code>: Copy URL writes the current address to the clipboard when you press its key.</li>
+        <li>In Firefox: <code>contextualIdentities</code> and <code>cookies</code> give each Space its own container, so its logins stay inside it; <code>tabHide</code> hides the other Spaces' tabs.</li>
+        <li>In Chrome: <code>tabGroups</code> makes each Space a tab group; <code>sidePanel</code> shows the sidebar in Chrome's side panel; <code>offscreen</code> lets Copy URL write the clipboard; <code>favicon</code> shows a closed pinned tab's site icon from Chrome's own store of icons.</li>
+      </ul>
+
+      <h2>Contact</h2>
+      <p>
+        Questions about this policy go to the project's
+        <a href="https://github.com/cabcookie/browse-like-with-arc/issues">issue tracker</a>.
+        The source code is public, so anyone can check what the extension does.
+      </p>
+      <p>Last changed: 23 December 2026.</p>
+    </main>
+    <footer>
+      <p>
+        Licensed under the Apache License 2.0:
+        <a href="https://github.com/cabcookie/browse-like-with-arc/blob/main/LICENSE">LICENSE</a>
+      </p>
+    </footer>
+  </body>
+</html>
