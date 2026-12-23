@@ -27,6 +27,18 @@ describe("the Firefox build", () => {
     expect(manifest.name).toBe("Browse-like-with-Arc");
   });
 
+  it("has the owner's icon (ARC-170) for the add-on, its toolbar button and its sidebar, each size a square PNG of that size", () => {
+    const icons = { "16": "icon/16.png", "32": "icon/32.png", "48": "icon/48.png", "96": "icon/96.png", "128": "icon/128.png" };
+    expect(manifest.icons).toEqual(icons);
+    expect((manifest.action as { default_icon?: unknown }).default_icon).toEqual({ "16": "icon/16.png", "32": "icon/32.png" });
+    expect((manifest.sidebar_action as { default_icon?: unknown }).default_icon).toEqual({ "16": "icon/16.png", "32": "icon/32.png" });
+    for (const [size, file] of Object.entries(icons)) {
+      const png = readFileSync(join(outputDir, file));
+      expect(png.subarray(1, 4).toString(), file).toBe("PNG");
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], file).toEqual([Number(size), Number(size)]);
+    }
+  });
+
   it("supports Firefox 140 and newer", () => {
     expect(manifest.browser_specific_settings).toMatchObject({
       gecko: { strict_min_version: "140.0" },

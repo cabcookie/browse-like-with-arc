@@ -43,6 +43,16 @@ describe("the Chrome build", () => {
     expect(manifest.host_permissions).toEqual(["<all_urls>"]);
   });
 
+  it("has the owner's icon (ARC-170) in every size Chrome and its Web Store use", () => {
+    expect(manifest.icons).toEqual({
+      "16": "icon/16.png",
+      "32": "icon/32.png",
+      "48": "icon/48.png",
+      "96": "icon/96.png",
+      "128": "icon/128.png",
+    });
+  });
+
   it("has no key only Firefox reads", () => {
     expect(manifest).not.toHaveProperty("browser_specific_settings");
     expect(manifest).not.toHaveProperty("sidebar_action");
@@ -54,8 +64,11 @@ describe("the Chrome build", () => {
     expect(manifest.side_panel).toEqual({ default_path: "sidepanel.html" });
   });
 
-  it("gives the toolbar button the extension's name and no popup, and keeps Chrome's new tab page (choice 5)", () => {
-    expect(manifest.action).toEqual({ default_title: "Browse-like-with-Arc" });
+  it("gives the toolbar button the extension's name and icon (ARC-170) and no popup, and keeps Chrome's new tab page (choice 5)", () => {
+    expect(manifest.action).toEqual({
+      default_title: "Browse-like-with-Arc",
+      default_icon: { "16": "icon/16.png", "32": "icon/32.png" },
+    });
     expect(manifest).not.toHaveProperty("chrome_url_overrides");
   });
 
