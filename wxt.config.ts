@@ -177,17 +177,24 @@ export default defineConfig({
   },
   hooks: {
     "build:manifestGenerated": (wxt, manifest) => {
+      // The owner's icon (ARC-170): WXT finds public/icon/<size>.png for
+      // `icons`; the toolbar button and Firefox's sidebar take the two small sizes.
+      const smallIcons = { "16": "icon/16.png", "32": "icon/32.png" };
       if (wxt.config.browser === "chrome") {
         // The toolbar button will open the side panel, not the command bar's
         // popup, and Chrome keeps its own new tab page (docs/design/chrome.md,
         // choice 5). WXT adds both from the entrypoints.
-        manifest.action = { default_title: manifest.name };
+        manifest.action = { default_title: manifest.name, default_icon: smallIcons };
         delete manifest.chrome_url_overrides;
         delete manifest.browser_specific_settings;
       }
       // WXT takes the sidebar's title from its page's <title>; it carries the
       // add-on's name, with the stage in alpha and beta (ARC-29).
-      if (manifest.sidebar_action) manifest.sidebar_action.default_title = manifest.name;
+      if (manifest.sidebar_action) {
+        manifest.sidebar_action.default_title = manifest.name;
+        manifest.sidebar_action.default_icon = smallIcons;
+      }
+      if (wxt.config.browser !== "chrome" && manifest.action) manifest.action.default_icon = smallIcons;
       // WXT drops version_name for Firefox; the build keeps it for the Chrome
       // port, though Firefox ignores it (docs/releases.md).
       const current = release();

@@ -1,0 +1,6 @@
+# 2026-12-23 · ARC-170 · The extension's icon is the owner's choice D, "Space dots", in both browsers
+
+- Decided by: owner (Carsten, 2026-12-23), from four drafts by a coding agent; the sizes and files by the coding agent (ARC-170)
+- Why: the extension had no icon, and the Chrome Web Store needs one (ARC-166). Carsten chose draft D, a light rounded square with list lines and three dots in the Space colours blue, green and purple, for Chrome and Firefox. The SVG sources live in `docs/design/icon/`, and `node scripts/icons.mjs` renders the PNGs, so a change is made in one place. The 16 and 32 px icons come from a full-bleed form with two lines and bigger dots, since the 128 px drawing with its store margin is not readable at toolbar size. WXT puts `public/icon/<size>.png` into `icons`; the build adds the two small sizes as the toolbar button's `default_icon` in both browsers and as Firefox's sidebar's
+- Instead of: drafts A (sidebar window), B (stacked Space cards) or C (bookmark with list), which the owner did not choose; one drawing scaled to every size, which turns to grey noise at 16 px; or no icon, with which the store does not take the package
+- Topics: chrome, firefox, store, design

@@ -74,7 +74,7 @@ The screenshots are in `docs/store/images/`, at the store's 1280 × 800 (ARC-166
 
 `pnpm store:screenshots` takes them again, from the current Chrome build: a headed Chrome under Xvfb with demo Spaces and demo pages that a local server serves under made-up `.example` hosts, so no screenshot shows a real site or anyone's data (`tests/store/screenshots.store.ts`). It needs `xvfb-run`, ImageMagick's `import`, `xdotool` and `openbox`, as the headed Chrome tests do.
 
-**Still missing: the extension's icon.** The extension has no icon of its own today: Chrome shows a grey letter "B" in the toolbar and the side panel, as the screenshots show. The store needs a 128 × 128 icon, and the small promo tile (440 × 280) is made from it. The icon is the product's look, so it is the owner's (ARC-166).
+**The icon and the promo tile.** `icon-128.png` is the store's 128 × 128 icon and `promo-440x280.png` the small promo tile, both from the extension's icon: the owner's choice D, "Space dots", of 2026-12-23 (ARC-170). `node scripts/icons.mjs` renders them, and the extension's own icons in `public/icon/`, from the SVG sources in `docs/design/icon/`.
 
 ## Privacy practices tab
 
