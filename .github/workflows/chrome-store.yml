@@ -54,20 +54,25 @@ jobs:
         env:
           VERSION: ${{ steps.plan.outputs.version }}
         run: node scripts/release/store.mjs --check .output/chrome-mv3/manifest.json --version "$VERSION"
+      # Not ZIP: zip reads a variable of that name as its own options (ARC-172).
       - name: Package for Chrome
         env:
-          ZIP: ${{ steps.plan.outputs.zip }}
+          ARCHIVE: ${{ steps.plan.outputs.zip }}
         working-directory: .output/chrome-mv3
-        run: zip -r -X "../../$ZIP" .
+        run: zip -r -X "../../$ARCHIVE" .
+      - name: Check the package
+        env:
+          ARCHIVE: ${{ steps.plan.outputs.zip }}
+        run: unzip -l "$ARCHIVE" manifest.json
       - name: Attach to the release
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.plan.outputs.tag }}
-          ZIP: ${{ steps.plan.outputs.zip }}
+          ARCHIVE: ${{ steps.plan.outputs.zip }}
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$ZIP" --clobber
+            gh release upload "$TAG" "$ARCHIVE" --clobber
           else
-            gh release create "$TAG" "$ZIP" --verify-tag --draft --title "$TAG" --notes "The Chrome Web Store package of $TAG. The owner writes the stable notes and publishes the release."
+            gh release create "$TAG" "$ARCHIVE" --verify-tag --draft --title "$TAG" --notes "The Chrome Web Store package of $TAG. The owner writes the stable notes and publishes the release."
           fi
