@@ -41,19 +41,28 @@ describe("the Chrome Web Store workflow", () => {
       /run: node scripts\/release\/store\.mjs --check \.output\/chrome-mv3\/manifest\.json --version "\$VERSION"$/m,
     );
     const pack = step("Package for Chrome");
-    expect(pack).toMatch(/ZIP: \$\{\{ steps\.plan\.outputs\.zip \}\}$/m);
+    expect(pack).toMatch(/ARCHIVE: \$\{\{ steps\.plan\.outputs\.zip \}\}$/m);
     expect(pack).toMatch(/working-directory: \.output\/chrome-mv3$/m);
-    expect(pack).toMatch(/run: zip -r -X "\.\.\/\.\.\/\$ZIP" \.$/m);
+    expect(pack).toMatch(/run: zip -r -X "\.\.\/\.\.\/\$ARCHIVE" \.$/m);
     expect(position("Build for Chrome")).toBeGreaterThan(position("Plan the store package"));
     expect(position("Check the manifest")).toBeGreaterThan(position("Build for Chrome"));
     expect(position("Package for Chrome")).toBeGreaterThan(position("Check the manifest"));
   });
 
+  it("finds the zip at the repository root, with the manifest at its root, in every run, dry runs included (ARC-172)", () => {
+    const check = step("Check the package");
+    expect(check).toMatch(/ARCHIVE: \$\{\{ steps\.plan\.outputs\.zip \}\}$/m);
+    expect(check).toMatch(/run: unzip -l "\$ARCHIVE" manifest\.json$/m);
+    expect(check).not.toMatch(/if:|working-directory:/);
+    expect(position("Check the package")).toBeGreaterThan(position("Package for Chrome"));
+    expect(position("Attach to the release")).toBeGreaterThan(position("Check the package"));
+  });
+
   it("attaches the zip to the tag's release only for a pushed tag, as a draft when there is none yet", () => {
     const release = step("Attach to the release");
     expect(release).toMatch(/if: github\.event_name == 'push'$/m);
-    expect(release).toMatch(/gh release upload "\$TAG" "\$ZIP" --clobber/);
-    expect(release).toMatch(/gh release create "\$TAG" "\$ZIP" --verify-tag --draft --title "\$TAG"/);
+    expect(release).toMatch(/gh release upload "\$TAG" "\$ARCHIVE" --clobber/);
+    expect(release).toMatch(/gh release create "\$TAG" "\$ARCHIVE" --verify-tag --draft --title "\$TAG"/);
     expect(position("Attach to the release")).toBeGreaterThan(position("Package for Chrome"));
   });
 
@@ -65,6 +74,10 @@ describe("the Chrome Web Store workflow", () => {
   it("does not build, sign or release Firefox", () => {
     expect(store).not.toMatch(/firefox-mv3|web-ext|sign\.mjs|\.xpi/);
     expect(store).not.toMatch(/run: pnpm build$/m);
+  });
+
+  it("names no variable ZIP or ZIPOPT, which zip reads as its own options (ARC-172)", () => {
+    expect(store).not.toMatch(/^\s+(ZIP|ZIPOPT):/m);
   });
 
   it("passes values to the shell as variables, never as code", () => {
