@@ -131,6 +131,31 @@ test("the privacy policy says that nothing leaves the device, what stays on it, 
   }
 });
 
+const CHROME_STORE = "https://chromewebstore.google.com/detail/browse-like-with-arc/gnbjmmbpnbijclipnebiibbmfinddnbn";
+const textOf = (path) => read(path).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+
+test("the install page links to the Chrome Web Store entry, without a tracking parameter (ARC-167)", () => {
+  const html = read("site/install.html");
+  const chrome = html.match(/<section id="chrome">([\s\S]*?)<\/section>/);
+  assert.ok(chrome, "the install page has no Chrome section");
+  assert.ok(chrome[1].includes(`href="${CHROME_STORE}"`), "no link to the store entry");
+  assert.doesNotMatch(html, /utm_/);
+});
+
+test("the Chrome install documentation names the store, the version, the setup and the shared logins (ARC-167)", () => {
+  const html = read("site/docs/install.html");
+  assert.ok(html.includes(`href="${CHROME_STORE}"`), "no link to the store entry");
+  const text = textOf("site/docs/install.html");
+  assert.match(text, /Install in Chrome/);
+  assert.match(text, /Chrome 134 or newer/);
+  assert.match(text, /Spaces in Chrome share your logins\. To keep logins apart, use a separate Chrome profile\./);
+  assert.match(text, /chrome:\/\/extensions\/shortcuts/);
+});
+
+test("the landing page names both browsers (ARC-167)", () => {
+  assert.match(textOf("site/index.html"), /in Firefox and Chrome/);
+});
+
 test("the landing page footer names the licence and links to LICENSE in the repository", () => {
   const html = read("site/index.html");
   const footer = html.match(/<footer>([\s\S]*?)<\/footer>/);
