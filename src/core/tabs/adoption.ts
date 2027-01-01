@@ -41,7 +41,9 @@ export function canReopen(url: string): boolean {
 export class Adoption {
   private settings: Settings | undefined;
   /** Tabs that opened blank in the default container, whose first page decides. */
-  private readonly waiting = new Set<number>();
+  private readonly waiting = new Map<number, OpenTab>();
+  private markStarted!: () => void;
+  private readonly started = new Promise<void>((resolve) => (this.markStarted = resolve));
   /**
    * New tabs on the new tab page being swapped, and whether the user left that
    * page before the swap ended, by typing an address and pressing Enter.
@@ -70,6 +72,7 @@ export class Adoption {
     const { tabList } = adapter;
     tabList.onCreated((tab) => this.afterStart(() => this.opened(tab)));
     tabList.onUpdated((tab) => this.afterStart(() => this.updated(tab)));
+    tabList.onFirstRequest?.((tabId, url) => this.requested(tabId, url));
     tabList.onRemoved((tabId) => {
       this.waiting.delete(tabId);
       if (this.early) this.closedEarly.add(tabId);
@@ -83,6 +86,17 @@ export class Adoption {
     this.early = undefined;
     for (const handle of early) handle();
     this.closedEarly.clear();
+    this.markStarted();
+  }
+
+  /** SPIKE ARC-175: the waiting tab's first request is cancelled and its address opened in the Space. */
+  private async requested(tabId: number, url: string): Promise<boolean> {
+    await this.started;
+    const tab = this.waiting.get(tabId);
+    if (!tab || !this.state().adoptTabs || !this.spaces.active() || !canReopen(url)) return false;
+    this.waiting.delete(tabId);
+    void this.adopt({ ...tab, url });
+    return true;
   }
 
   /** Handles a tab event now once started, or at the end of start(). */
@@ -106,7 +120,7 @@ export class Adoption {
   private opened(tab: OpenTab): void {
     if (tab.containerId !== undefined || this.closedEarly.has(tab.id)) return;
     if (this.adapter.tabList.join) void this.join(tab);
-    else if (isBlank(tab.url)) this.waiting.add(tab.id);
+    else if (isBlank(tab.url)) this.waiting.set(tab.id, tab);
     else void this.adopt(tab);
   }
 

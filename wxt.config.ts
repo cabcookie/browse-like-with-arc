@@ -158,6 +158,8 @@ export default defineConfig({
         "storage",
         "tabHide",
         "tabs",
+        "webRequest",
+        "webRequestBlocking",
       ],
       host_permissions: ["<all_urls>"],
       // The command bar over a web page (ARC-94): the page loads the bar's page

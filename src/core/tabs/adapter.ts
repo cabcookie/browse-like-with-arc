@@ -46,6 +46,8 @@ export interface TabListAdapter {
   join?(tabId: number, containerId: string): Promise<void>;
   /** Closes a tab. */
   remove(tabId: number): Promise<void>;
+  /** SPIKE ARC-175: a tab's top-level request in the default container, before it is sent; resolve true to cancel it. */
+  onFirstRequest?(listener: (tabId: number, url: string) => Promise<boolean>): void;
   /** Loads the page in the tab. */
   navigate(tabId: number, url: string): Promise<void>;
   /** Makes the tab the one its window shows. */

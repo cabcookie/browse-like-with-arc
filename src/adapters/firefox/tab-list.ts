@@ -105,7 +105,10 @@ export class FirefoxTabList implements TabListAdapter {
   }
 
   onCreated(listener: (tab: OpenTab) => void): void {
-    tabs.onCreated.addListener((tab) => listener(toOpenTab(tab)));
+    tabs.onCreated.addListener((tab) => {
+      ((globalThis as unknown as { arcTrace: unknown[] }).arcTrace ??= []).push(["created", tab.id, tab.url, Date.now()]);
+      listener(toOpenTab(tab));
+    });
   }
 
   onUpdated(listener: (tab: OpenTab) => void): void {
@@ -131,5 +134,21 @@ export class FirefoxTabList implements TabListAdapter {
 
   onRemoved(listener: (tabId: number) => void): void {
     tabs.onRemoved.addListener((tabId) => listener(tabId));
+  }
+
+  onFirstRequest(listener: (tabId: number, url: string) => Promise<boolean>): void {
+    type Details = { tabId: number; url: string; cookieStoreId?: string };
+    const webRequest = (browser as unknown as {
+      webRequest: { onBeforeRequest: { addListener(l: (d: Details) => unknown, f: object, x: string[]): void } };
+    }).webRequest;
+    webRequest.onBeforeRequest.addListener(
+      (details) => {
+        ((globalThis as unknown as { arcTrace: unknown[] }).arcTrace ??= []).push(["req", details.tabId, details.url, details.cookieStoreId, Date.now()]);
+        if (details.tabId < 0 || details.cookieStoreId !== "firefox-default") return undefined;
+        return listener(details.tabId, details.url).then((cancel) => ({ cancel }));
+      },
+      { urls: ["<all_urls>"], types: ["main_frame"] },
+      ["blocking"],
+    );
   }
 }
