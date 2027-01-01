@@ -1,0 +1,113 @@
+diff --git a/src/adapters/firefox/tab-list.ts b/src/adapters/firefox/tab-list.ts
+index a65d0ad..3b647a8 100644
+--- a/src/adapters/firefox/tab-list.ts
++++ b/src/adapters/firefox/tab-list.ts
+@@ -105,7 +105,10 @@ export class FirefoxTabList implements TabListAdapter {
+   }
+ 
+   onCreated(listener: (tab: OpenTab) => void): void {
+-    tabs.onCreated.addListener((tab) => listener(toOpenTab(tab)));
++    tabs.onCreated.addListener((tab) => {
++      ((globalThis as unknown as { arcTrace: unknown[] }).arcTrace ??= []).push(["created", tab.id, tab.url, Date.now()]);
++      listener(toOpenTab(tab));
++    });
+   }
+ 
+   onUpdated(listener: (tab: OpenTab) => void): void {
+@@ -132,4 +135,20 @@ export class FirefoxTabList implements TabListAdapter {
+   onRemoved(listener: (tabId: number) => void): void {
+     tabs.onRemoved.addListener((tabId) => listener(tabId));
+   }
++
++  onFirstRequest(listener: (tabId: number, url: string) => Promise<boolean>): void {
++    type Details = { tabId: number; url: string; cookieStoreId?: string };
++    const webRequest = (browser as unknown as {
++      webRequest: { onBeforeRequest: { addListener(l: (d: Details) => unknown, f: object, x: string[]): void } };
++    }).webRequest;
++    webRequest.onBeforeRequest.addListener(
++      (details) => {
++        ((globalThis as unknown as { arcTrace: unknown[] }).arcTrace ??= []).push(["req", details.tabId, details.url, details.cookieStoreId, Date.now()]);
++        if (details.tabId < 0 || details.cookieStoreId !== "firefox-default") return undefined;
++        return listener(details.tabId, details.url).then((cancel) => ({ cancel }));
++      },
++      { urls: ["<all_urls>"], types: ["main_frame"] },
++      ["blocking"],
++    );
++  }
+ }
+diff --git a/src/core/tabs/adapter.ts b/src/core/tabs/adapter.ts
+index 161a90f..89df2b1 100644
+--- a/src/core/tabs/adapter.ts
++++ b/src/core/tabs/adapter.ts
+@@ -46,6 +46,8 @@ export interface TabListAdapter {
+   join?(tabId: number, containerId: string): Promise<void>;
+   /** Closes a tab. */
+   remove(tabId: number): Promise<void>;
++  /** SPIKE ARC-175: a tab's top-level request in the default container, before it is sent; resolve true to cancel it. */
++  onFirstRequest?(listener: (tabId: number, url: string) => Promise<boolean>): void;
+   /** Loads the page in the tab. */
+   navigate(tabId: number, url: string): Promise<void>;
+   /** Makes the tab the one its window shows. */
+diff --git a/src/core/tabs/adoption.ts b/src/core/tabs/adoption.ts
+index a9f4a9a..3563c68 100644
+--- a/src/core/tabs/adoption.ts
++++ b/src/core/tabs/adoption.ts
+@@ -41,7 +41,9 @@ export function canReopen(url: string): boolean {
+ export class Adoption {
+   private settings: Settings | undefined;
+   /** Tabs that opened blank in the default container, whose first page decides. */
+-  private readonly waiting = new Set<number>();
++  private readonly waiting = new Map<number, OpenTab>();
++  private markStarted!: () => void;
++  private readonly started = new Promise<void>((resolve) => (this.markStarted = resolve));
+   /**
+    * New tabs on the new tab page being swapped, and whether the user left that
+    * page before the swap ended, by typing an address and pressing Enter.
+@@ -70,6 +72,7 @@ export class Adoption {
+     const { tabList } = adapter;
+     tabList.onCreated((tab) => this.afterStart(() => this.opened(tab)));
+     tabList.onUpdated((tab) => this.afterStart(() => this.updated(tab)));
++    tabList.onFirstRequest?.((tabId, url) => this.requested(tabId, url));
+     tabList.onRemoved((tabId) => {
+       this.waiting.delete(tabId);
+       if (this.early) this.closedEarly.add(tabId);
+@@ -83,6 +86,17 @@ export class Adoption {
+     this.early = undefined;
+     for (const handle of early) handle();
+     this.closedEarly.clear();
++    this.markStarted();
++  }
++
++  /** SPIKE ARC-175: the waiting tab's first request is cancelled and its address opened in the Space. */
++  private async requested(tabId: number, url: string): Promise<boolean> {
++    await this.started;
++    const tab = this.waiting.get(tabId);
++    if (!tab || !this.state().adoptTabs || !this.spaces.active() || !canReopen(url)) return false;
++    this.waiting.delete(tabId);
++    void this.adopt({ ...tab, url });
++    return true;
+   }
+ 
+   /** Handles a tab event now once started, or at the end of start(). */
+@@ -106,7 +120,7 @@ export class Adoption {
+   private opened(tab: OpenTab): void {
+     if (tab.containerId !== undefined || this.closedEarly.has(tab.id)) return;
+     if (this.adapter.tabList.join) void this.join(tab);
+-    else if (isBlank(tab.url)) this.waiting.add(tab.id);
++    else if (isBlank(tab.url)) this.waiting.set(tab.id, tab);
+     else void this.adopt(tab);
+   }
+ 
+diff --git a/wxt.config.ts b/wxt.config.ts
+index da05e94..81dcd55 100644
+--- a/wxt.config.ts
++++ b/wxt.config.ts
+@@ -158,6 +158,8 @@ export default defineConfig({
+         "storage",
+         "tabHide",
+         "tabs",
++        "webRequest",
++        "webRequestBlocking",
+       ],
+       host_permissions: ["<all_urls>"],
+       // The command bar over a web page (ARC-94): the page loads the bar's page
